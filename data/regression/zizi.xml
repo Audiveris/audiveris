@@ -1227,6 +1227,9 @@
         <staff>1</staff>
         <beam number="1">end</beam>
         <beam number="2">backward hook</beam>
+        <notations>
+          <slur type="start" number="1" placement="below" default-x="11" default-y="-38" bezier-x="26" bezier-y="-4"></slur>
+        </notations>
       </note>
       <note default-x="82">
         <pitch>
@@ -1279,6 +1282,9 @@
         <stem default-y="10">up</stem>
         <staff>1</staff>
         <beam number="1">end</beam>
+        <notations>
+          <slur type="stop" number="1" default-x="-5" default-y="-34" bezier-x="-26" bezier-y="-9"></slur>
+        </notations>
       </note>
       <note default-x="211">
         <pitch>
