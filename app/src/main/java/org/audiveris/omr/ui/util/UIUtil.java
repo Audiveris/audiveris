@@ -23,8 +23,7 @@ package org.audiveris.omr.ui.util;
 
 import org.audiveris.omr.constant.Constant;
 import org.audiveris.omr.constant.ConstantSet;
-import org.audiveris.omr.util.ResourceUtil;
-import static org.audiveris.omr.util.ResourceUtil.format;
+import org.audiveris.omr.util.Translator;
 
 import org.jdesktop.application.Application;
 import org.jdesktop.application.ResourceMap;
@@ -54,7 +53,6 @@ import java.nio.file.Path;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.List;
-import java.util.ResourceBundle;
 
 import javax.swing.AbstractAction;
 import javax.swing.AbstractButton;
@@ -85,7 +83,7 @@ public abstract class UIUtil
 
     private static final Logger logger = LoggerFactory.getLogger(UIUtil.class);
 
-    private static final ResourceBundle resources = ResourceUtil.getBundle(UIUtil.class);
+    private static final Translator ct = new Translator(UIUtil.class);
 
     /**
      * Ratio to be applied on all font size.
@@ -521,7 +519,8 @@ public abstract class UIUtil
      * @param save      true for a SAVE dialog, false for a LOAD dialog
      * @param parent    the parent component for the dialog, if any
      * @param startFile default file, or just default directory, or null
-     * @param filters   the list of filters to offer as separate dropdown options (not null, not empty)
+     * @param filters   the list of filters to offer as separate dropdown options (not null, not
+     *                  empty)
      * @param title     a specific dialog title or null
      * @return the selected file, or null
      */
@@ -896,7 +895,8 @@ public abstract class UIUtil
      * @param save      true for a SAVE dialog, false for a LOAD dialog
      * @param parent    the parent component for the dialog, if any
      * @param startPath default path, or just default directory, or null
-     * @param filters   the list of filters to offer as separate dropdown options (not null, not empty)
+     * @param filters   the list of filters to offer as separate dropdown options (not null, not
+     *                  empty)
      * @param title     a specific dialog title or null
      * @return the selected file, or null
      */
@@ -1045,7 +1045,7 @@ public abstract class UIUtil
     {
         if (ratio != constants.globalFontRatio.getValue()) {
             constants.globalFontRatio.setValue(ratio);
-            logger.info(format(resources.getString("global.font.ratio.at.next.restart"), ratio));
+            logger.info(ct.trans("global.font.ratio.at.next.restart", ratio));
         }
     }
 

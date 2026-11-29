@@ -204,7 +204,7 @@ public class AlignValues
 
     public static void main (String[] args)
     {
-        final Path dir = Paths.get(".").resolve("src/main/java/org/audiveris/omr");
+        final Path dir = Paths.get(".").resolve("src/main/java/org/audiveris/omr/glyph/resources");
         System.out.println("AlignValues. dir: " + dir);
 
         process(dir);
