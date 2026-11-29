@@ -39,6 +39,8 @@ import java.nio.file.Path;
 import java.nio.file.Paths;
 import java.nio.file.SimpleFileVisitor;
 import java.nio.file.attribute.BasicFileAttributes;
+import java.util.HashMap;
+import java.util.Map;
 
 /**
  * Class <code>AlignValues</code> is a utility meant to pretty-format ".properties" files.
@@ -50,6 +52,16 @@ public class AlignValues
     //~ Static fields/initializers -----------------------------------------------------------------
 
     private static final Logger logger = LoggerFactory.getLogger(AlignValues.class);
+
+    private static final Map<String, String> languages = new HashMap<>();
+    static {
+        languages.put("de", "German");
+        languages.put("en", "English");
+        languages.put("fi", "Finnish");
+        languages.put("fr", "French");
+        languages.put("ro", "Romanian");
+        languages.put("zh", "Simplified Chinese");
+    }
 
     //~ Static Methods -----------------------------------------------------------------------------
 
@@ -153,6 +165,110 @@ public class AlignValues
         }
     }
 
+    /*
+     * <#-- File header -->
+     * <#assign totalLine = 100>
+     * <#assign line = totalLine - 4>
+     * <#assign lg = nameAndExt?length>
+     * <#assign left = (line - (2*lg)) /2>
+     * <#assign right = line - 1 - (left + (2*lg))>
+     * # ${""?left_pad(line,"-")} #
+     * # ${""?left_pad(line," ")} #
+     * # ${""?left_pad(left)}${nameAndExt?replace(""," ")}${""?left_pad(right)} #
+     * # ${""?left_pad(line," ")} #
+     * # ${""?left_pad(line,"-")} #
+     *
+     * <#-- Locale parameter? (the "_xy" suffix) -->
+     * <#assign radix = name>
+     * <#assign locale = "">
+     * <#assign nlg = name?length>
+     * <#if nlg gt 3 >
+     * <#assign c = name[nlg-3]>
+     * <#if c=='_'>
+     * <#assign radix = name[0..nlg-4]>
+     * <#assign locale = name[nlg-2..]>
+     * </#if>
+     * </#if>
+     * # This file gathers resources to be injected in the ${radix} class
+     * #
+     * <#if locale=="">
+     * # This is the generic (English) version
+     * <#else>
+     * <#-- NOTA: Feel free to augment the languages table! -->
+     * <#assign languages = {
+     * "de":"German",
+     * "en":"English",
+     * "fi":"Finnish",
+     * "fr":"French",
+     * "ro":"Romanian"
+     * }>
+     * # This is the "${locale}" (${languages[locale]!"???"}) version
+     * </#if>
+     */
+    private static void insertHeader (String nameAndExt,
+                                      String from,
+                                      String to)
+    {
+        final int totalLine = 100;
+        final int line = totalLine - 4;
+        final int lg = nameAndExt.length();
+        final int left = (line - (2 * lg)) / 2;
+        final int right = line - 1 - (left + (2 * lg));
+        final String spaces = " ".repeat(line);
+        final String dashes = "-".repeat(line);
+
+        try (Reader reader = new InputStreamReader(new FileInputStream(from), "UTF-8");
+                BufferedReader fin = new BufferedReader(reader);
+                Writer writer = new OutputStreamWriter(new FileOutputStream(to), "UTF-8");
+                BufferedWriter fout = new BufferedWriter(writer)) {
+            // Header
+            fout.write("# " + dashes + " #\n");
+            fout.write("# " + spaces + " #\n");
+
+            fout.write(
+                    "# " + " ".repeat(left) + nameAndExt.replace("", " ") + " ".repeat(right)
+                            + " #\n");
+
+            fout.write("# " + spaces + " #\n");
+            fout.write("# " + dashes + " #\n");
+            fout.newLine();
+
+            // Locale parameter? (the "_xy" suffix)
+            final int dot = nameAndExt.indexOf('.');
+            final String name = nameAndExt.substring(0, dot);
+            String radix = name;
+            String locale = "";
+            final int nlg = name.length();
+            if (nlg > 3) {
+                final char c = name.charAt(nlg - 3);
+                if (c == '_') {
+                    radix = name.substring(0, nlg - 3);
+                    locale = name.substring(nlg - 2);
+                }
+            }
+
+            fout.write("# This file gathers resources to be injected in the " + radix + " class\n");
+            fout.write("#\n");
+
+            if (locale.isEmpty())
+                fout.write("# This is the generic (English) version\n");
+            else
+                fout.write(
+                        "# This is the \"" + locale + "\" (" + languages.get(locale)
+                                + ") version\n");
+            fout.newLine();
+
+            // Copy the rest of file
+            String sin;
+            while ((sin = fin.readLine()) != null) {
+                fout.write(sin);
+                fout.newLine();
+            }
+        } catch (IOException e) {
+            e.printStackTrace();
+        }
+    }
+
     public static void process (Path dir)
     {
         try {
@@ -181,7 +297,7 @@ public class AlignValues
                 {
                     final String fileName = file.getFileName().toString();
 
-                    if (fileName.endsWith(".properties")) {
+                    if (fileName.endsWith("_zh.properties")) {
                         final Path path = file.toAbsolutePath().normalize();
                         System.out.println(path.toString());
 
@@ -189,8 +305,12 @@ public class AlignValues
                         final Path backup = Paths.get(path + ".bak");
                         Files.move(path, backup);
 
-                        final int col = getCol(backup.toString());
-                        align(col, backup.toString(), path.toString());
+                        if (true) {
+                            insertHeader(fileName, backup.toString(), path.toString());
+                        } else {
+                            final int col = getCol(backup.toString());
+                            align(col, backup.toString(), path.toString());
+                        }
                     }
 
                     return FileVisitResult.CONTINUE;
@@ -204,9 +324,9 @@ public class AlignValues
 
     public static void main (String[] args)
     {
-        final Path dir = Paths.get(".").resolve("src/main/java/org/audiveris/omr/glyph/resources");
-        System.out.println("AlignValues. dir: " + dir);
+        final Path path = Paths.get(".").resolve("src/main/java/org/audiveris/omr");
+        System.out.println("AlignValues. path: " + path);
 
-        process(dir);
+        process(path);
     }
 }
