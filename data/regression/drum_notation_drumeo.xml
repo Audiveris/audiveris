@@ -10,11 +10,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-11-23</encoding-date>
+      <encoding-date>2026-12-02</encoding-date>
     </encoding>
-    <source>drum_notation_drumeo.png</source>
+    <source>C:\Users\Mihai\AppData\Local\Temp\xml-export-1763535815592417169\drum_notation_drumeo.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">drum_notation_drumeo.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\Users\Mihai\AppData\Local\Temp\xml-export-1763535815592417169\drum_notation_drumeo.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1</miscellaneous-field>
     </miscellaneous>
   </identification>
@@ -570,15 +570,11 @@
           <display-octave>5</display-octave>
         </unpitched>
         <duration>1</duration>
-        <tie type="start"></tie>
         <instrument id="P1-I42"></instrument>
         <voice>1</voice>
         <type>quarter</type>
         <stem default-y="31">up</stem>
         <notehead>x</notehead>
-        <notations>
-          <tied type="start" orientation="under"></tied>
-        </notations>
       </note>
     </measure>
     <!--=======================================================-->
@@ -589,15 +585,11 @@
           <display-octave>5</display-octave>
         </unpitched>
         <duration>2</duration>
-        <tie type="stop"></tie>
         <instrument id="P1-I42"></instrument>
         <voice>1</voice>
         <type>half</type>
         <stem default-y="31">up</stem>
         <notehead>x</notehead>
-        <notations>
-          <tied type="stop"></tied>
-        </notations>
       </note>
       <note default-x="66">
         <unpitched>
@@ -774,31 +766,6 @@
     </measure>
     <!--=======================================================-->
     <measure number="7" width="204">
-      <note default-x="18">
-        <unpitched>
-          <display-step>C</display-step>
-          <display-octave>5</display-octave>
-        </unpitched>
-        <duration>1</duration>
-        <instrument id="P1-I37"></instrument>
-        <voice>1</voice>
-        <type>quarter</type>
-        <stem default-y="3">up</stem>
-        <notehead>x</notehead>
-      </note>
-      <note default-x="27">
-        <chord/>
-        <unpitched>
-          <display-step>C</display-step>
-          <display-octave>5</display-octave>
-        </unpitched>
-        <duration>1</duration>
-        <instrument id="P1-I37"></instrument>
-        <voice>1</voice>
-        <type>quarter</type>
-        <stem default-y="3">up</stem>
-        <notehead>x</notehead>
-      </note>
       <note default-x="42">
         <unpitched>
           <display-step>C</display-step>
@@ -832,9 +799,17 @@
         <type>quarter</type>
         <stem default-y="10">up</stem>
       </note>
-      <backup>
-        <duration>4</duration>
-      </backup>
+      <note default-x="166">
+        <unpitched>
+          <display-step>C</display-step>
+          <display-octave>5</display-octave>
+        </unpitched>
+        <duration>1</duration>
+        <instrument id="P1-I38"></instrument>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem default-y="10">up</stem>
+      </note>
       <barline location="right">
         <bar-style>light-heavy</bar-style>
       </barline>

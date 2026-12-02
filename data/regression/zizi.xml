@@ -12,11 +12,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-11-18</encoding-date>
+      <encoding-date>2026-12-02</encoding-date>
     </encoding>
-    <source>C:\Users\herve\AppData\Local\Temp\xml-export-9332413995246711169\zizi.png</source>
+    <source>C:\Users\Mihai\AppData\Local\Temp\xml-export-15202054980195914748\zizi.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">C:\Users\herve\AppData\Local\Temp\xml-export-9332413995246711169\zizi.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\Users\Mihai\AppData\Local\Temp\xml-export-15202054980195914748\zizi.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1 2</miscellaneous-field>
     </miscellaneous>
   </identification>
@@ -1241,9 +1241,6 @@
         <stem default-y="13">up</stem>
         <staff>1</staff>
         <beam number="1">begin</beam>
-        <notations>
-          <slur type="start" number="1" placement="below" default-x="25" default-y="-39" bezier-x="27" bezier-y="-2"></slur>
-        </notations>
       </note>
       <note default-x="113">
         <pitch>
@@ -1282,9 +1279,6 @@
         <stem default-y="10">up</stem>
         <staff>1</staff>
         <beam number="1">end</beam>
-        <notations>
-          <slur type="stop" number="1" default-x="-12" default-y="-38" bezier-x="-27" bezier-y="-3"></slur>
-        </notations>
       </note>
       <note default-x="211">
         <pitch>
