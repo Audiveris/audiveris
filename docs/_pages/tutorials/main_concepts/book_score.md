@@ -72,7 +72,7 @@ In the vast majority of cases, there is exactly one page per sheet.
 
 The exceptions are as follows:
 1. When an _indented system_ appears anywhere in a sheet,
-  it indicates the beginning of a new movement/score.
+  it indicates the beginning of a new movement/score.[^indented]  
   This sheet, as in the picture above, then contains two pages or more,
   if the indented system is not the first one in the sheet.
 2. When a sheet is _invalid_ (i.e. containing no music), it contains no page.
@@ -85,7 +85,9 @@ The exceptions are as follows:
 
 In some cases (exercise books, anthologies, hymnals), multiple pieces may share the same page
 without any visual indentation between them.
-When the automatic indentation detection cannot identify these boundaries, you can manually
+
+When the automatic indentation detection cannot identify these boundaries, we can manually
 mark any system as a movement start via the right-click
 [System context menu](../../guides/ui/ui_tools/system.md#movement-start).
 
+[^indented]: This indentation default behavior can be modified. See the [Book Parameters processing](../../../guides/main/book_parameters#processing) dialog.

@@ -6,9 +6,6 @@ nav_order: 1
 ---
 # `Inter` addition
 {: .no_toc }
-{: .d-inline-block }
-updated for 5.11
-{: .label .label-green}
 
 In the Audiveris data model, an `Inter` instance represents an interpretation, that is a candidate
 likely to become a musical symbol in the end.
@@ -107,8 +104,8 @@ And even if no precise glyph can be selected, we can directly drag a "ghost" `In
 from the shape palette, located on the right side of the sheet view, and drop this ghost
 at the desired target location.
 
-The starting aspect of the shape palette is a catalog of all shape sets.
-It exhibits a dark-gray background, with one representative button for each shape set.
+The starting aspect of the shape palette is a catalog of all shape sets,
+with one representative button for each shape set.
 Nothing can be dragged from this catalog, we must first select a shape set:
 
 ![](../../../assets/images/shape_board.png)
@@ -116,7 +113,7 @@ Nothing can be dragged from this catalog, we must first select a shape set:
 ### Entering a shape set
 Pressing a shape set button opens a specific palette dedicated to
 the selected shape set.
-For example, pressing on the ``ClefsAndShifts`` set button gives:
+For example, pressing on the `Clefs & shifts` set button gives:
 
 ![](../../../assets/images/ClefsAndShifts_palette.png)
 
@@ -147,7 +144,7 @@ If not, the drag & drop action is abandoned.
 
 ### Case of compound shapes
 
-Note the ``HeadsAndDot`` set now contains four new shapes located at the end.
+Note the `Heads & dot` set contains four compound shapes located at the end.
 
 ![](../../../assets/images/compound_notes.png)
 
@@ -160,18 +157,18 @@ or ledger and the stem can still be automatically linked to beams nearby.
 {: .note }
 Once dropped, such a compound shape is replaced by two separate Inters
 (head `Inter` and stem `Inter`) linked by a HeadStemRelation.
-We can then later edit each "part" separately, for example to modify the stem length.
+We can then later edit each "Inter" separately, for example to modify the stem length.
 And we can add flags to the stem.
 
 ### Closing a shape set
 To close a specific set palette, we can:
 
-* Click on the "triangle-up" sign located on the left side of the set palette,
+* Click on the "triangle" sign located on the left side of the set palette,
 
   ![](../../../assets/images/family_exit.png)
 * Or press the `ESC` key on the keyboard.
 
-## Shape cache
+## Shape history
 
 We can notice, appearing on a line above the shape palette, the list of the most recent shape
 buttons we have used so far.
@@ -260,9 +257,6 @@ Only sets and shapes that are used rather often are supported.
 |**t** |texts       | **l** (lyrics), **t** (text), **m** (metronome)
 
 ### Configurable shortcuts table
-{: .d-inline-block }
-New in 5.11
-{: .label .label-yellow }
 
 Since release 5.11, we can redefine or augment the table of shortcuts.
 

@@ -21,6 +21,8 @@ When one or several `Inter` instances have been selected, we can remove them as 
 *   Pressing `DELETE` key or `BACKSPACE` key on the keyboard removes all the selected inters.
 
 If more than one `Inter` is selected, we will be prompted for confirmation beforehand.
+This is the default policy, something we can modify via the "Multiple delete" standard topic
+in the [Preferences](../../main/preferences.md#standard-processing-options) dialog.
 
 Removing a selected `Inter` (or a set of selected Inters) automatically removes the relations these
 Inters were involved in.

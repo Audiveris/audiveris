@@ -81,7 +81,7 @@ This defines the specification of dominant languages for OCR'd text
 
 ### Binarization
 
-(this topic does not appear unless the SPECIFIC_ITEMS advanced topic has been selected)
+NOTA: This topic does not appear unless the **Specific items** advanced topic has been selected. See the [Preferences advanced_topics](preferences#advanced-options) dialog.
 
 
 We can select the kind of filter (`global` or `adaptive`) which gives the best results for the sheet
@@ -103,12 +103,12 @@ therefore the `global` alternative is kept only for potential use on a specific 
   This field appears when 1-line staves are declared.
   It defines the typical height for barlines in 1-line staves,
   expressed in number of interlines (or note head heights).
-  - `four`: The height of every barline is 4 interlines
+  - **4**: The height of every barline is 4 interlines
   (this is the usual case, as for 5-line standard staves)
-  - `twoThenFour`: The height of the first barline (on the left side of the staff) is 2 interlines,
+  - **2, then 4**: The height of the first barline (on the left side of the staff) is 2 interlines,
   and the following ones are 4 interlines.
-  - `two`: The height of every barline is 2 interlines.
-  - `oneThenTwo`: The height of the first barline (on the left side of the staff) is 1 interline,
+  - **2**: The height of every barline is 2 interlines.
+  - **1, then 2**: The height of the first barline (on the left side of the staff) is 1 interline,
   and the following ones are 2 interlines.
 * **Beam thickness** specification (expressed in number of pixels).  
   This field is always present, it is useful when there are too few beams

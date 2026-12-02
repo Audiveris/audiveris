@@ -66,7 +66,7 @@ to the desired location in sheet -- or even to the new custom palette (see next 
 To close the current pre-defined palette,
 we press the `ESCAPE` key or click on the ``up`` (&#x25B2;) button.
 
-## The custom shape-set
+## The custom palette
 {: .d-inline-block }
 New in 5.11
 {: .label .label-yellow }

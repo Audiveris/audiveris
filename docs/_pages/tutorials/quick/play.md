@@ -16,7 +16,7 @@ thanks to the _de facto_ standard MusicXML exchange format.
 Here, we have simply imported the `chula.mxl` MusicXML file into MuseScore.
 
 Note that this music editor displays the imported music correctly.
-We just have to press the play button to listen to the music.
+We just have to press the "play" button to listen to the music.
 
 <hr>
 
