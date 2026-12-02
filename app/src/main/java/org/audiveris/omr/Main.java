@@ -298,7 +298,7 @@ public class Main
             // Force JVM exit?
             if (failure || timeout) {
                 final StringBuilder sb = new StringBuilder();
-                sb.append(ct.trans("Exit forced."));
+                sb.append(ct.trans("exit.forced"));
                 int status = 0;
 
                 if (failure) {
@@ -479,10 +479,10 @@ public class Main
 
         private final Constant.String locale = new Constant.String(
                 "en",
-                "Locale language to be used in the whole application (en, fr, ro)");
+                "Locale language to be used in the whole application");
 
         private final Constant.String supportedLocales = new Constant.String(
-                "en,fr,ro",
+                "de,en,fi,fr,ro,zh",
                 "Comma-separated list of supported locale languages");
 
         private final Constant.Boolean persistBatchCliConstants = new Constant.Boolean(

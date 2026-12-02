@@ -33,8 +33,8 @@ public abstract class ResourceUtil
 {
     //~ Static fields/initializers -----------------------------------------------------------------
 
-    /** Name of the sub-folder dedicated to resources. */
-    public static final String RESOURCES = "resources";
+    /** Token string for the sub-folder dedicated to resources. */
+    public static final String RESOURCES_STRING = ".resources.";
 
     /** Specific value to indicate lack of resource, and avoid recurring searches. */
     public static final String NO_RESOURCE = "NO_RESOURCE";
@@ -54,7 +54,7 @@ public abstract class ResourceUtil
      * Loads the resource bundle related to a Java class, by pointing to a sibling "resources"
      * sub-folder.
      *
-     * @param classe the Java class
+     * @param classe the related Java class
      * @return the loaded bundle
      */
     public static ResourceBundle getBundle (Class<?> classe)
@@ -62,7 +62,7 @@ public abstract class ResourceUtil
         final String packageName = classe.getPackageName();
         final String name = classe.getSimpleName();
 
-        return ResourceBundle.getBundle(packageName + "." + RESOURCES + "." + name);
+        return ResourceBundle.getBundle(packageName + RESOURCES_STRING + name);
     }
 
     //--------//

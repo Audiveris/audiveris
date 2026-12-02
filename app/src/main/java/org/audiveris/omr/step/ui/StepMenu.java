@@ -21,6 +21,7 @@
 // </editor-fold>
 package org.audiveris.omr.step.ui;
 
+import org.audiveris.omr.GlobalMessages;
 import org.audiveris.omr.OMR;
 import org.audiveris.omr.log.LogUtil;
 import org.audiveris.omr.sheet.Picture;
@@ -29,6 +30,7 @@ import org.audiveris.omr.sheet.ui.StubsController;
 import org.audiveris.omr.step.OmrStep;
 import org.audiveris.omr.step.ProcessingCancellationException;
 import org.audiveris.omr.ui.util.AbstractMenuListener;
+import org.audiveris.omr.util.Translator;
 import org.audiveris.omr.util.VoidTask;
 
 import org.slf4j.Logger;
@@ -58,6 +60,8 @@ public class StepMenu
     //~ Static fields/initializers -----------------------------------------------------------------
 
     private static final Logger logger = LoggerFactory.getLogger(StepMenu.class);
+
+    private static final Translator ct = new Translator();
 
     //~ Instance fields ----------------------------------------------------------------------------
 
@@ -221,12 +225,12 @@ public class StepMenu
                             LogUtil.start(stub);
 
                             stub.reachStep(step, true);
-                            logger.info("End of sheet step {}", stub.getLatestStep());
+                            logger.info(ct.trans("end.of.step", stub.getLatestStep()));
                         } finally {
                             LogUtil.stopStub();
                         }
                     } catch (ProcessingCancellationException pce) {
-                        logger.info("ProcessingCancellationException detected");
+                        logger.info(ct.trans("cancellation.detected"));
                     }
 
                     return null;

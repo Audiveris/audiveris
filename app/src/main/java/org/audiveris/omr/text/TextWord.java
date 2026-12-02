@@ -76,6 +76,9 @@ public class TextWord
     /** Regexp for abnormal words. */
     private static final Pattern ABNORMAL_WORDS = compileRegexp(constants.abnormalWordRegexp);
 
+    /** Regexp for words whose shape is confusable with a slur. */
+    private static final Pattern SLUR_LIKE_WORDS = compileRegexp(constants.slurLikeWordRegexp);
+
     /** Regexp for tuplets. */
     private static final Pattern TUPLET_WORDS = compileRegexp(constants.tupletWordRegexp);
 
@@ -259,9 +262,10 @@ public class TextWord
     /**
      * Check the provided OCR'd word (the word is not modified).
      *
+     * @param next the word that follows in the line, or null
      * @return reason for invalidity if any, otherwise null
      */
-    public String checkValidity ()
+    public String checkValidity (TextWord next)
     {
         if (isVip()) {
             logger.info("VIP TextWord.checkValidity {}", this);
@@ -297,6 +301,17 @@ public class TextWord
             if (matcher.matches()) {
                 logger.debug("      abnormal word value {}", this);
                 return "abnormal-word-value";
+            }
+        }
+
+        // Remove word which is most likely a slur mis-read as a letter (e.g. a lone "J")
+        // OCR reads the note of a metronome mark as the same letter, so keep it before an '='
+        if (SLUR_LIKE_WORDS != null) {
+            Matcher matcher = SLUR_LIKE_WORDS.matcher(value);
+
+            if (matcher.matches() && !startsWithEqualSign(next)) {
+                logger.debug("      slur-like word {}", this);
+                return "slur-like-word-value";
             }
         }
 
@@ -339,6 +354,26 @@ public class TextWord
         }
 
         return null; // No invalidity detected, word is considered as OK
+    }
+
+    //---------------------//
+    // startsWithEqualSign //
+    //---------------------//
+    /**
+     * Report whether the provided word starts with the '=' (or ':') of a metronome mark.
+     *
+     * @param word the word to check, perhaps null
+     * @return true if so
+     */
+    private static boolean startsWithEqualSign (TextWord word)
+    {
+        if (word == null) {
+            return false;
+        }
+
+        final String value = word.getValue();
+
+        return value.startsWith("=") || value.startsWith(":");
     }
 
     //------------//
@@ -723,6 +758,11 @@ public class TextWord
         private final Constant.String abnormalWordRegexp = new Constant.String(
                 "^[<>\\{\\}\\[\\]]+$",
                 "Regular expression to detect abnormal words");
+
+        // A lone "J" is how OCR may read the shape of a slur, depending on the platform
+        private final Constant.String slurLikeWordRegexp = new Constant.String(
+                "^J$",
+                "Regular expression to detect words that are actually slurs mis-read by OCR");
 
         private final Constant.String tupletWordRegexp = new Constant.String(
                 "^.*[-_\u2014][36][-_\u2014].*$",

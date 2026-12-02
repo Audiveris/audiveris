@@ -42,14 +42,14 @@ import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.D;
 import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.E;
 import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.F;
 import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.G;
-import org.audiveris.omr.sig.inter.ClefInter.ClefKind;
-import static org.audiveris.omr.sig.inter.ClefInter.ClefKind.ALTO;
-import static org.audiveris.omr.sig.inter.ClefInter.ClefKind.BARITONE;
-import static org.audiveris.omr.sig.inter.ClefInter.ClefKind.BASS;
-import static org.audiveris.omr.sig.inter.ClefInter.ClefKind.MEZZO_SOPRANO;
-import static org.audiveris.omr.sig.inter.ClefInter.ClefKind.SOPRANO;
-import static org.audiveris.omr.sig.inter.ClefInter.ClefKind.TENOR;
-import static org.audiveris.omr.sig.inter.ClefInter.ClefKind.TREBLE;
+import org.audiveris.omr.sig.inter.ClefKind;
+import static org.audiveris.omr.sig.inter.ClefKind.ALTO;
+import static org.audiveris.omr.sig.inter.ClefKind.BARITONE;
+import static org.audiveris.omr.sig.inter.ClefKind.BASS;
+import static org.audiveris.omr.sig.inter.ClefKind.MEZZO_SOPRANO;
+import static org.audiveris.omr.sig.inter.ClefKind.SOPRANO;
+import static org.audiveris.omr.sig.inter.ClefKind.TENOR;
+import static org.audiveris.omr.sig.inter.ClefKind.TREBLE;
 import org.audiveris.omr.sig.relation.Containment;
 import org.audiveris.omr.sig.relation.KeyAltersRelation;
 import org.audiveris.omr.sig.ui.HorizontalEditor;
@@ -59,6 +59,7 @@ import org.audiveris.omr.ui.symbol.KeySymbol;
 import org.audiveris.omr.ui.symbol.MusicFont;
 import org.audiveris.omr.ui.symbol.ShapeSymbol;
 import org.audiveris.omr.util.Entities;
+import org.audiveris.omr.util.Translator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -113,6 +114,8 @@ public class KeyInter
     private static final Constants constants = new Constants();
 
     private static final Logger logger = LoggerFactory.getLogger(KeyInter.class);
+
+    private static final Translator ct = new Translator();
 
     /** Sharp pitches per clef kind. */
     public static final Map<ClefKind, int[]> SHARP_PITCHES_MAP = new EnumMap<>(ClefKind.class);
@@ -503,7 +506,7 @@ public class KeyInter
     protected String internals ()
     {
         return new StringBuilder(super.internals()) //
-                .append(" fifths:").append(getFifths())//
+                .append(' ').append(ct.trans("fifths")).append(':').append(getFifths()) //
                 .toString();
     }
 
@@ -1171,7 +1174,7 @@ public class KeyInter
         final ClefInter clef = getEffectiveClef(staff, pt);
 
         if (clef == null) {
-            logger.warn("No effective clef before {}", firstAlter);
+            logger.warn(ct.trans("no.effective.clef.before", firstAlter));
             return null;
         }
 
@@ -1195,7 +1198,7 @@ public class KeyInter
             cancelFifths = getNaturalFifths(firstAlter);
 
             if (cancelFifths == null) {
-                logger.info("No effective key before {}", firstAlter);
+                logger.info(ct.trans("no.effective.key.before", firstAlter));
                 return null;
             }
 
@@ -1328,7 +1331,7 @@ public class KeyInter
         // Link members
         members.forEach(m -> sig.addEdge(key, m, new Containment()));
 
-        logger.info("Key built {}", key);
+        logger.info(ct.trans("key.built", key));
     }
 
     //-------------------------//

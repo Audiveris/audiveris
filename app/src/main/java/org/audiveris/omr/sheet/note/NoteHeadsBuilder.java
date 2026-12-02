@@ -52,6 +52,7 @@ import org.audiveris.omr.score.DrumSet;
 import org.audiveris.omr.score.DrumSet.DrumInstrument;
 import org.audiveris.omr.sheet.Part;
 import org.audiveris.omr.sheet.Picture;
+import org.audiveris.omr.sheet.ProcessingSwitch;
 import org.audiveris.omr.sheet.Scale;
 import org.audiveris.omr.sheet.Sheet;
 import org.audiveris.omr.sheet.Staff;
@@ -78,6 +79,7 @@ import static org.audiveris.omr.util.HorizontalSide.LEFT;
 import static org.audiveris.omr.util.HorizontalSide.RIGHT;
 import org.audiveris.omr.util.Navigable;
 import org.audiveris.omr.util.StopWatch;
+import org.audiveris.omr.util.Translator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -130,6 +132,8 @@ public class NoteHeadsBuilder
 
     private static final Logger logger = LoggerFactory.getLogger(NoteHeadsBuilder.class);
 
+    private static final Translator ct = new Translator();
+
     private static final double EPSILON = 1E-5;
 
     /** Shapes of note head competitors. */
@@ -163,10 +167,13 @@ public class NoteHeadsBuilder
     private static final Set<Shape> TIP_STEMMED = EnumSet.of(
             Shape.NOTEHEAD_CROSS,
             Shape.NOTEHEAD_CROSS_VOID);
+
     /** The head a small head drawn between brackets stands for on a drum staff. */
     private static final Map<Shape, Shape> GHOSTED = Map.of(
-            Shape.NOTEHEAD_BLACK_SMALL, Shape.NOTEHEAD_BLACK,
-            Shape.NOTEHEAD_VOID_SMALL, Shape.NOTEHEAD_VOID);
+            Shape.NOTEHEAD_BLACK_SMALL,
+            Shape.NOTEHEAD_BLACK,
+            Shape.NOTEHEAD_VOID_SMALL,
+            Shape.NOTEHEAD_VOID);
     static {
         MATCHED_SHAPES.addAll(ShapeSet.HeadsOval);
         MATCHED_SHAPES.addAll(ShapeSet.QuarterHeads);
@@ -408,6 +415,15 @@ public class NoteHeadsBuilder
                 logger.debug("Staff#{} {} duplicates", staff.getId(), duplicates);
             }
 
+            // Candidates tied on adjacent pitches are decided by their ink
+            watch.start("Staff #" + staff.getId() + " pitch ties");
+            purge(
+                    ch,
+                    "pitch tie",
+                    (h1,
+                     h2) -> pitchTieLoser((HeadInter) h1, (HeadInter) h2) != null,
+                    true);
+
             // Overlaps for current staff are formalized as exclusions
             watch.start("Staff #" + staff.getId() + " overlaps");
             final int overlaps = purge(
@@ -562,10 +578,11 @@ public class NoteHeadsBuilder
         final Rectangle box = head.getBounds();
 
         // Brackets come in pairs: a stroke on one side only is an accidental or a neighbour
-        final int[] edges = {box.x, (box.x + box.width) - 1};
-        final Integer[] outers = {
-                bracketOuterEdge(box, LEFT, edges[0]),
-                bracketOuterEdge(box, RIGHT, edges[1])};
+        final int[] edges = { box.x, (box.x + box.width) - 1 };
+        final Integer[] outers = { bracketOuterEdge(box, LEFT, edges[0]), bracketOuterEdge(
+                box,
+                RIGHT,
+                edges[1]) };
 
         if ((outers[0] == null) || (outers[1] == null)) {
             return;
@@ -619,8 +636,8 @@ public class NoteHeadsBuilder
             for (HeadInter other : heads) {
                 final Rectangle otherBox = other.getBounds();
 
-                if ((other != head) && (other.getIntegerPitch() == head.getIntegerPitch())
-                        && zone.intersects(otherBox) && !box.intersects(otherBox)) {
+                if ((other != head) && (other.getIntegerPitch() == head.getIntegerPitch()) && zone
+                        .intersects(otherBox) && !box.intersects(otherBox)) {
                     head.setParentheses(false);
 
                     break;
@@ -655,8 +672,9 @@ public class NoteHeadsBuilder
         final int dir = (side == LEFT) ? -1 : 1;
         final int reach = params.maxBracketGap + params.maxBracketStroke;
         final int yMin = Math.max(0, box.y - params.bracketOverhang);
-        final int yMax = Math.min(distances.getHeight() - 1,
-                                  (box.y + box.height) - 1 + params.bracketOverhang);
+        final int yMax = Math.min(
+                distances.getHeight() - 1,
+                (box.y + box.height) - 1 + params.bracketOverhang);
         int top = Integer.MAX_VALUE; // Extent of the stroke, seen or hidden
         int bottom = Integer.MIN_VALUE;
         int inkTop = Integer.MAX_VALUE; // Extent of the stroke seen
@@ -729,8 +747,8 @@ public class NoteHeadsBuilder
         // The stroke stands beyond the head's own height, and is ink either side of its middle
         final double middle = box.y + ((box.height - 1) / 2.0);
 
-        if ((top > box.y) || (bottom < ((box.y + box.height) - 1))
-                || (inkTop >= middle) || (inkBottom <= middle)) {
+        if ((top > box.y) || (bottom < ((box.y + box.height) - 1)) || (inkTop >= middle)
+                || (inkBottom <= middle)) {
             return null;
         }
 
@@ -772,8 +790,8 @@ public class NoteHeadsBuilder
             final int leftGap = box.x - ((s.x + s.width) - 1);
             final int rightGap = s.x - ((box.x + box.width) - 1);
 
-            if ((Math.abs(leftGap) <= params.maxBracketStemGap)
-                    || (Math.abs(rightGap) <= params.maxBracketStemGap)) {
+            if ((Math.abs(leftGap) <= params.maxBracketStemGap) || (Math.abs(
+                    rightGap) <= params.maxBracketStemGap)) {
                 return true;
             }
         }
@@ -1070,20 +1088,20 @@ public class NoteHeadsBuilder
             }
 
             switch (inter) {
-            case AbstractVerticalInter vertical -> {
-                // We may have a stem mistaken for a thin barline or a thin connector
-                // So, check bar/connector width vs max stem width
-                final int width = (int) Math.floor(vertical.getWidth());
+                case AbstractVerticalInter vertical -> {
+                    // We may have a stem mistaken for a thin barline or a thin connector
+                    // So, check bar/connector width vs max stem width
+                    final int width = (int) Math.floor(vertical.getWidth());
 
-                if (width <= scale.getMaxStem()) {
-                    return false;
+                    if (width <= scale.getMaxStem()) {
+                        return false;
+                    }
                 }
-            }
-            case AbstractBeamInter beam -> {
-                // Keep any beam if part of a beam group with at least one long beam
-                return beam.getGroup().hasLongBeam(params.minBeamWidth);
-            }
-            default -> {}
+                case AbstractBeamInter beam -> {
+                    // Keep any beam if part of a beam group with at least one long beam
+                    return beam.getGroup().hasLongBeam(params.minBeamWidth);
+                }
+                default -> {}
             }
 
             return true;
@@ -1268,6 +1286,94 @@ public class NoteHeadsBuilder
         return ch;
     }
 
+    //---------------//
+    // pitchTieLoser //
+    //---------------//
+    /**
+     * Among two head candidates of the same shape, found on adjacent pitches for the same ink
+     * with almost the same grade, report the one which is not centered on the ink.
+     * <p>
+     * The same ink means that the candidates overlap on most of their width, and that the ink
+     * rows found between them are no higher than a head.
+     * <p>
+     * A head drawn a bit off its pitch, or a tie or slur touching it, can make the template match
+     * as well one pitch above as on the right pitch.
+     * The relation with the stem would then decide, by a small abscissa shift of either
+     * candidate, which has nothing to do with the pitch.
+     * Instead, we compare the ordinate of each pitch with the center of the head ink, measured
+     * on the rows of the ink which are as wide as a head.
+     *
+     * @param h1 a head candidate
+     * @param h2 another head candidate
+     * @return the candidate to discard, or null if the provided candidates are not in such tie
+     */
+    private HeadInter pitchTieLoser (HeadInter h1,
+                                     HeadInter h2)
+    {
+        if ((h1.getShape() != h2.getShape()) || (h1.getStaff() != h2.getStaff()) || (Math.abs(
+                h1.getIntegerPitch() - h2.getIntegerPitch()) != 1) || (Math.abs(
+                        h1.getGrade() - h2.getGrade()) > constants.maxPitchTieGradeDiff
+                                .getValue())) {
+            return null;
+        }
+
+        final Rectangle box1 = h1.getBounds();
+        final Rectangle box2 = h2.getBounds();
+        final int xMin = Math.max(box1.x, box2.x);
+        final int xMax = Math.min(box1.x + box1.width, box2.x + box2.width) - 1;
+        final int maxWidth = Math.max(box1.width, box2.width);
+
+        // Both candidates must lie on the same ink, not side by side like the heads of a second
+        if ((xMax - xMin + 1) < (constants.minPitchTieOverlap.getValue() * maxWidth)) {
+            return null;
+        }
+
+        // Ink rows, from the middle between the two candidates, as long as they are head-wide
+        final int minCount = (int) Math.ceil(
+                constants.minPitchTieRowRatio.getValue() * (xMax - xMin + 1));
+        final double y1 = h1.getCenter2D().getY();
+        final double y2 = h2.getCenter2D().getY();
+        final int yMid = (int) Math.rint((y1 + y2) / 2);
+
+        if (rowCount(xMin, xMax, yMid) < minCount) {
+            return null;
+        }
+
+        int top = yMid;
+
+        while ((top > 0) && (rowCount(xMin, xMax, top - 1) >= minCount)) {
+            top--;
+        }
+
+        int bottom = yMid;
+
+        while ((bottom < (image.getHeight() - 1)) && (rowCount(
+                xMin,
+                xMax,
+                bottom + 1) >= minCount)) {
+            bottom++;
+        }
+
+        // The ink must be as high as a head, not merged with a stem or another head
+        final int maxHeight = Math.max(box1.height, box2.height);
+
+        if ((bottom - top + 1) > (constants.maxPitchTieInkRatio.getValue() * maxHeight)) {
+            return null;
+        }
+
+        final double yInk = (top + bottom) / 2.0;
+        final double xMid = (xMin + xMax) / 2.0;
+        final Staff staff = h1.getStaff();
+        final double d1 = Math.abs(yInk - staff.pitchToOrdinate(xMid, h1.getIntegerPitch()));
+        final double d2 = Math.abs(yInk - staff.pitchToOrdinate(xMid, h2.getIntegerPitch()));
+
+        if (Math.abs(d1 - d2) < 1) {
+            return null; // Ink cannot tell either
+        }
+
+        return (d1 > d2) ? h1 : h2;
+    }
+
     //-------//
     // purge //
     //-------//
@@ -1309,8 +1415,11 @@ public class NoteHeadsBuilder
                     if (ipp.test(left, right)) {
                         final HeadInter purged;
                         final double diff = Math.abs(left.getGrade() - right.getGrade());
+                        final HeadInter tieLoser = pitchTieLoser(left, right);
 
-                        if (diff < EPSILON) {
+                        if (tieLoser != null) {
+                            purged = tieLoser;
+                        } else if (diff < EPSILON) {
                             // We try to preserve seed data as much as possible
                             purged = purgedEquals(left, right);
                         } else {
@@ -1399,6 +1508,32 @@ public class NoteHeadsBuilder
         }
 
         return h2;
+    }
+
+    //----------//
+    // rowCount //
+    //----------//
+    /**
+     * Count the foreground pixels of a row within the provided abscissa range.
+     *
+     * @param xMin range start
+     * @param xMax range stop
+     * @param y    row ordinate
+     * @return the count of foreground pixels
+     */
+    private int rowCount (int xMin,
+                          int xMax,
+                          int y)
+    {
+        int count = 0;
+
+        for (int x = xMin; x <= xMax; x++) {
+            if (image.get(x, y) == 0) {
+                count++;
+            }
+        }
+
+        return count;
     }
 
     //---------------//
@@ -1616,6 +1751,22 @@ public class NoteHeadsBuilder
                 0.1,
                 "Grade margin to boost seed-based competitors");
 
+        private final Constant.Ratio maxPitchTieGradeDiff = new Constant.Ratio(
+                0.02,
+                "Maximum grade difference for head candidates tied on adjacent pitches");
+
+        private final Constant.Ratio minPitchTieRowRatio = new Constant.Ratio(
+                0.5,
+                "Minimum ink of a head row, as ratio of the width shared by tied candidates");
+
+        private final Constant.Ratio minPitchTieOverlap = new Constant.Ratio(
+                0.75,
+                "Minimum abscissa overlap of tied candidates, as ratio of head width");
+
+        private final Constant.Ratio maxPitchTieInkRatio = new Constant.Ratio(
+                1.3,
+                "Maximum height of tied candidates ink, as ratio of head height");
+
         private final Constant.Ratio minIouHeads = new Constant.Ratio(
                 0.1,
                 "Minimum intersection over union for head overlapping");
@@ -1627,7 +1778,7 @@ public class NoteHeadsBuilder
         private final Constant.Ratio tipPitchMargin = new Constant.Ratio(
                 1.0,
                 "Vertical margin for intercepting stem seed around a target pitch, for a head"
-                + " whose stem is drawn from a tip");
+                        + " whose stem is drawn from a tip");
 
         private final Constant.Ratio stemLessBoost = new Constant.Ratio(
                 0, // Was 0.38,
@@ -1640,7 +1791,7 @@ public class NoteHeadsBuilder
         private final Scale.Fraction maxBracketGap = new Scale.Fraction(
                 0.7,
                 "Maximum gap between a head and the bracket beside it"
-                + " (up to 0.6 round a ghost drawn at cue size)");
+                        + " (up to 0.6 round a ghost drawn at cue size)");
 
         private final Scale.Fraction maxBracketStroke = new Scale.Fraction(
                 0.3,
@@ -2083,7 +2234,7 @@ public class NoteHeadsBuilder
                     .getStaffSet(lineCount);
 
             if (staffSet == null) {
-                logger.warn("No DrumSet defined for staff size {}", lineCount);
+                logger.warn(ct.trans("no.drum.set.for.staff.size", lineCount));
             } else {
                 final Map<DrumSet.MotifSign, DrumInstrument> msMap = staffSet.get(pitch);
 
@@ -2150,6 +2301,42 @@ public class NoteHeadsBuilder
             ghost.setGlyph(head.getGlyph());
 
             return ghost;
+        }
+
+        //-------------//
+        // isUnpitched //
+        //-------------//
+        /**
+         * Report whether a staff is to be read as unpitched, so that its head templates
+         * are limited to the motifs the drum set lists for each pitch.
+         * <p>
+         * {@link Staff#isDrum()} answers from a PERCUSSION_CLEF and a great many drum
+         * charts print none, opening straight onto the time signature. Setting
+         * {@code drumNotation} stands in for the clef that was never printed; a staff
+         * whose clef was read and is not a percussion clef stays pitched.
+         * <p>
+         * Asked here rather than inside {@code isDrum()}, which {@code ClefBuilder}
+         * consults while it is still choosing which clef shapes to look for: a true
+         * answer there would narrow the candidates to PERCUSSION_CLEF alone, and a
+         * melodic staff beside the drum one would never find its own clef.
+         *
+         * @param staff the staff to test
+         * @return true if its heads are to be looked up in the drum set
+         */
+        private boolean isUnpitched (Staff staff)
+        {
+            if (staff.isDrum()) {
+                return true;
+            }
+
+            final StaffHeader header = staff.getHeader();
+
+            if ((header != null) && (header.clef != null)) {
+                return false;
+            }
+
+            return staff.getSystem().getSheet().getStub().getProcessingSwitches().getValue(
+                    ProcessingSwitch.drumNotation);
         }
 
         //-----------------//

@@ -22,17 +22,20 @@
 package org.audiveris.omr.sheet;
 
 import org.audiveris.omr.CLI;
+import org.audiveris.omr.GlobalMessages;
 import org.audiveris.omr.Main;
 import org.audiveris.omr.OMR;
 import org.audiveris.omr.OmrEngine;
 import org.audiveris.omr.WellKnowns;
 import org.audiveris.omr.constant.Constant;
+import org.audiveris.omr.constant.ConstantManager;
 import org.audiveris.omr.constant.ConstantSet;
 import org.audiveris.omr.score.Score;
 import org.audiveris.omr.util.FileUtil;
 import org.audiveris.omr.util.PathHistory;
 import org.audiveris.omr.util.SheetPath;
 import org.audiveris.omr.util.SheetPathHistory;
+import org.audiveris.omr.util.Translator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -119,6 +122,8 @@ public class BookManager
     private static final Constants constants = new Constants();
 
     private static final Logger logger = LoggerFactory.getLogger(BookManager.class);
+
+    private static final Translator ct = new Translator();
 
     //~ Instance fields ----------------------------------------------------------------------------
 
@@ -278,7 +283,7 @@ public class BookManager
 
             if (alias != null) {
                 book.setAlias(alias);
-                logger.info("Found alias: {} for {}", alias, nameSansExt);
+                logger.info(ct.trans("found.alias.for", alias, nameSansExt));
             }
         }
 
@@ -383,11 +388,11 @@ public class BookManager
                     Files.delete(path);
                     count++;
                 } catch (IOException ex) {
-                    logger.warn("Error deleting " + path + " " + ex, ex);
+                    logger.warn(ct.trans("error.deleting", path, ex), ex);
                 }
             }
 
-            logger.info("{} path(s) deleted.", count);
+            logger.info(ct.trans("paths.deleted", count));
         }
     }
 
@@ -416,12 +421,12 @@ public class BookManager
             if (!Files.exists(folder)) {
                 Files.createDirectories(folder);
 
-                logger.info("Creating folder {}", folder);
+                logger.info(ct.trans("creating.folder", folder));
             }
 
             return targetPath;
         } catch (IOException ex) {
-            logger.warn("Cannot get directory for " + targetPath, ex);
+            logger.warn(ct.trans("cannot.get.folder.for", targetPath, ex), ex);
 
             return null;
         }
@@ -526,7 +531,7 @@ public class BookManager
 
             return bookFolder;
         } catch (IOException ex) {
-            logger.warn("Cannot create folder {}", bookFolder, ex);
+            logger.warn(ct.trans("cannot.create.folder", bookFolder, ex), ex);
 
             return null;
         }
@@ -667,6 +672,30 @@ public class BookManager
     public static boolean useCompression ()
     {
         return constants.useCompression.getValue();
+    }
+
+    //-----------------//
+    // setCompression //
+    //-----------------//
+    /**
+     * Set whether we should use compression (to .MXL files) or not (to .XML files).
+     * <p>
+     * This is meant for interactive setting, e.g. when the user chooses the export
+     * extension in the "Export book as" dialog.
+     * <p>
+     * If the new value differs from the currently stored one, the setting is persisted
+     * immediately, so the last used export format is remembered even if the application
+     * is not gracefully closed afterwards.
+     *
+     * @param compressed true to produce compressed (.MXL) output, false for uncompressed (.XML)
+     */
+    public static void setCompression (boolean compressed)
+    {
+        // Only write to disk if the value actually changed, to avoid needless I/O
+        if (constants.useCompression.getValue() != compressed) {
+            constants.useCompression.setValue(compressed);
+            ConstantManager.getInstance().storeResource();
+        }
     }
 
     //--------------------//

@@ -44,6 +44,7 @@ import org.audiveris.omr.sig.relation.SlurHeadRelation;
 import org.audiveris.omr.ui.util.UIUtil;
 import org.audiveris.omr.util.Dumping;
 import org.audiveris.omr.util.HorizontalSide;
+import org.audiveris.omr.util.Translator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -72,6 +73,8 @@ import java.util.List;
 import java.util.Map;
 import java.util.Set;
 
+import org.audiveris.omr.GlobalMessages;
+
 /**
  * Class <code>SlursBuilder</code> builds all slur curves from a sheet skeleton.
  *
@@ -85,6 +88,8 @@ public class SlursBuilder
     private static final Constants constants = new Constants();
 
     private static final Logger logger = LoggerFactory.getLogger(SlursBuilder.class);
+
+    private static final Translator ct = new Translator();
 
     private static final Color SLUR_POINTS = new Color(255, 0, 0, 50);
 
@@ -237,7 +242,7 @@ public class SlursBuilder
             // (because alterations & clefs have not been handled yet)
             handleTieCollisions();
 
-            logger.info("Slurs: {}", pageSlurs.size());
+            logger.info(ct.trans("slurs", pageSlurs.size()));
             logger.debug("Slur maxClumpSize: {}", maxClumpSize);
 
             // Dispatch slurs to their containing parts
@@ -251,7 +256,7 @@ public class SlursBuilder
             // Handle slurs collision on same head (TODO: just for information right now)
             handleCollisions();
         } catch (Throwable ex) {
-            logger.warn("Error in SlursBuilder: " + ex, ex);
+            logger.warn(ct.trans("error.in", getClass().getSimpleName(), ex), ex);
         }
     }
 
@@ -282,8 +287,7 @@ public class SlursBuilder
         if (bothSides) {
             double sum = 0;
 
-            for (boolean bool : new boolean[]
-            { true, false }) {
+            for (boolean bool : new boolean[] { true, false }) {
                 Model sideModel = slur.getSideModel(bool);
 
                 if (sideModel == null) {
@@ -531,7 +535,7 @@ public class SlursBuilder
                             slurPart.addSlur(slur);
                             slur.setPart(slurPart);
                         } else if (slurPart != headPart) {
-                            logger.warn("Slur crosses parts " + slur);
+                            logger.warn(ct.trans("slur.crosses.parts", slur));
                         }
                     }
                 }
@@ -835,6 +839,60 @@ public class SlursBuilder
     }
 
     //-----------------//
+    // purgeAlongLines //
+    //-----------------//
+    /**
+     * Purge the clump candidates that run along a staff line.
+     * <p>
+     * On a scan or a photocopy, what is left of a thick staff line between two heads drawn
+     * on that line looks like a flat slur: its ends bend towards the heads, but its whole
+     * central half lies on the line, within the line thickness. A real slur or tie keeps
+     * clear of that band, but for the rare tie engraved right onto a staff line.
+     *
+     * @param inters the candidates to weed
+     */
+    private void purgeAlongLines (List<SlurInter> inters)
+    {
+        for (Iterator<SlurInter> it = inters.iterator(); it.hasNext();) {
+            final SlurInter inter = it.next();
+            final List<Point> points = inter.getInfo().getPoints();
+
+            if (points.isEmpty()) {
+                continue;
+            }
+
+            final Point mid = points.get(points.size() / 2);
+            final Staff staff = sheet.getStaffManager().getClosestStaff(mid);
+
+            if ((staff == null) || staff.isTablature()) {
+                continue;
+            }
+
+            final LineInfo line = staff.getClosestStaffLine(mid);
+            final double maxDy = min(params.maxStaffLineDy, line.getThickness());
+            boolean along = true;
+
+            for (int i = points.size() / 4; i <= ((3 * points.size()) / 4); i++) {
+                final Point p = points.get(i);
+
+                if (abs(p.y - line.yAt((double) p.x)) > maxDy) {
+                    along = false;
+
+                    break;
+                }
+            }
+
+            if (along) {
+                if (debugArc) {
+                    logger.info("{} runs along a staff line", inter);
+                }
+
+                it.remove();
+            }
+        }
+    }
+
+    //-----------------//
     // purgeStaffLines //
     //-----------------//
     /**
@@ -1024,8 +1082,7 @@ public class SlursBuilder
                 Color oldColor = g.getColor();
                 g.setColor(SLUR_MODELS);
 
-                for (boolean rev : new boolean[]
-                { true, false }) {
+                for (boolean rev : new boolean[] { true, false }) {
                     Model sideModel = info.getSideModel(rev);
 
                     if (sideModel != null) {
@@ -1055,7 +1112,7 @@ public class SlursBuilder
                 try {
                     inters.add(new SlurInter(slur, impacts));
                 } catch (Exception ex) {
-                    logger.warn("Could not create SlurInter from {}", slur, ex);
+                    logger.warn(ct.trans("could.not.create.slurinter.from", slur, ex), ex);
                 }
             }
         }
@@ -1068,6 +1125,9 @@ public class SlursBuilder
 
         // Discard candidates that end as a portion of staff line
         purgeStaffLines(inters);
+
+        // Discard candidates that run along a staff line
+        purgeAlongLines(inters);
 
         // Discard the ones with too short distance from one end to the other
         SlurInter longest = purgeShortests(inters);

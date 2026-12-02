@@ -32,6 +32,7 @@ import org.audiveris.omr.sheet.Part;
 import org.audiveris.omr.sheet.Scale;
 import org.audiveris.omr.sheet.Staff;
 import org.audiveris.omr.sheet.SystemInfo;
+import org.audiveris.omr.sheet.note.WholeHeadChecker;
 import org.audiveris.omr.sheet.rhythm.Measure;
 import org.audiveris.omr.sheet.stem.BeamLinker;
 import org.audiveris.omr.sig.inter.AbstractBeamInter;
@@ -89,6 +90,8 @@ import org.audiveris.omr.util.HorizontalSide;
 import static org.audiveris.omr.util.HorizontalSide.LEFT;
 import static org.audiveris.omr.util.HorizontalSide.RIGHT;
 import org.audiveris.omr.util.Navigable;
+import org.audiveris.omr.util.Translator;
+import org.audiveris.omr.util.VerticalSide;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -128,6 +131,8 @@ public class SigReducer
     private static final Constants constants = new Constants();
 
     private static final Logger logger = LoggerFactory.getLogger(SigReducer.class);
+
+    private static final Translator ct = new Translator();
 
     /** Inter classes for which overlap detection is (currently) disabled. */
     private static final Class<?>[] disabledClasses = new Class<?>[] { BeamGroupInter.class,
@@ -175,6 +180,9 @@ public class SigReducer
 
     /** Should we purge weak inter instances?. */
     private final boolean purgeWeaks;
+
+    /** Checker of stem-less heads as whole heads, created on demand. */
+    private WholeHeadChecker wholeChecker;
 
     //~ Constructors -------------------------------------------------------------------------------
 
@@ -317,13 +325,18 @@ public class SigReducer
                     exclude(oneDurSet, otherDurSet, INCOMPATIBLE);
                 }
 
-                // Support within same duration set
+                // Support within same duration set,
+                // except between two heads that stand for the same note
                 final List<Inter> oneDurList = new ArrayList<>(oneDurSet);
                 for (int i = 0; i < oneDurList.size(); i++) {
                     final Inter head = oneDurList.get(i);
 
                     for (Inter sameDur : oneDurList.subList(i + 1, oneDurList.size())) {
-                        sig.insertSupport(head, sameDur, HeadHeadRelation.class);
+                        if (isSameNote((HeadInter) head, (HeadInter) sameDur)) {
+                            sig.insertExclusion(head, sameDur, OVERLAP);
+                        } else {
+                            sig.insertSupport(head, sameDur, HeadHeadRelation.class);
+                        }
                     }
                 }
             }
@@ -693,8 +706,13 @@ public class SigReducer
                         logger.info("VIP deleting {} lacking stem on {}", beam, portion);
                     }
 
+                    final Set<StemInter> stems = beam.getStems();
                     beam.remove();
                     modifs++;
+
+                    for (StemInter stem : stems) {
+                        relinkHeads(stem);
+                    }
 
                     break;
                 }
@@ -760,7 +778,17 @@ public class SigReducer
 
             // Check if the head has a stem relation
             if (!headHasStem(head)) {
-                head.remove();
+                // A notehead without any stem can only be a whole note, which the heads step
+                // does not look for as such: it was read as a stem head, which fits it badly.
+                // So we keep it only if its ink is the one of a whole head.
+                final Rectangle ink = getWholeChecker().check((HeadInter) head);
+
+                if (ink != null) {
+                    reclassifyAsWhole((HeadInter) head, ink);
+                } else {
+                    head.remove();
+                }
+
                 modifs++;
 
                 continue;
@@ -771,6 +799,95 @@ public class SigReducer
         }
 
         return modifs;
+    }
+
+    //------------------//
+    // rescueWholeNotes //
+    //------------------//
+    /**
+     * Reclassify the stem-less heads which are the ink of a whole head.
+     * <p>
+     * This must be done before the weak inters get purged, since a whole note is first read as a
+     * stem head, which fits it badly, so it often gets a low grade.
+     * <p>
+     * Several candidates may lie on the same ink, we keep the one best centered on it.
+     */
+    private void rescueWholeNotes ()
+    {
+        final Map<Rectangle, HeadInter> bestHeads = new LinkedHashMap<>();
+        final Set<HeadInter> others = new LinkedHashSet<>();
+
+        for (Inter inter : sig.inters(ShapeSet.StemHeads)) {
+            if (headHasStem(inter)) {
+                continue;
+            }
+
+            final HeadInter head = (HeadInter) inter;
+            final Rectangle ink = getWholeChecker().check(head);
+
+            if (ink != null) {
+                final HeadInter prev = bestHeads.get(ink);
+
+                if (prev == null) {
+                    bestHeads.put(ink, head);
+                } else if (isBetterCentered(head, prev, ink)) {
+                    others.add(prev);
+                    bestHeads.put(ink, head);
+                } else {
+                    others.add(head);
+                }
+            }
+        }
+
+        others.forEach(head -> head.remove());
+        bestHeads.forEach(
+                (ink,
+                 head) -> reclassifyAsWhole(head, ink));
+    }
+
+    //------------------//
+    // isBetterCentered //
+    //------------------//
+    private boolean isBetterCentered (HeadInter head,
+                                      HeadInter other,
+                                      Rectangle ink)
+    {
+        final double dy = Math.abs(head.getCenter().y - ink.getCenterY());
+        final double otherDy = Math.abs(other.getCenter().y - ink.getCenterY());
+
+        return (dy < otherDy) || ((dy == otherDy) && (head.getGrade() > other.getGrade()));
+    }
+
+    //-------------------//
+    // reclassifyAsWhole //
+    //-------------------//
+    /**
+     * Turn the provided stem-less head into a whole note, on the provided ink.
+     * <p>
+     * The grade now stands for the check of the ink, not for the template that had read this
+     * head as a stem head.
+     * The abnormal flag is cleared too: it was set when the head was still a stem head (see
+     * HeadInter.added), and a whole note legitimately has no stem.
+     *
+     * @param head the head candidate
+     * @param ink  the bounds of its ink
+     */
+    private void reclassifyAsWhole (HeadInter head,
+                                    Rectangle ink)
+    {
+        head.renameShapeAs(Shape.WHOLE_NOTE);
+        head.setBounds(ink);
+        head.setGrade(Math.max(head.getGrade(), constants.wholeHeadGrade.getValue()));
+        head.setAbnormal(false);
+    }
+
+    private WholeHeadChecker getWholeChecker ()
+    {
+        if (wholeChecker == null) {
+            wholeChecker = new WholeHeadChecker(system.getSheet());
+        }
+
+        return wholeChecker;
     }
 
     //---------------//
@@ -1510,10 +1627,11 @@ public class SigReducer
 
             if (!sharedLedgers.isEmpty()) {
                 logger.info(
-                        "Ledgers shared between staves #{} and #{}: {}",
-                        upper.getId(),
-                        lower.getId(),
-                        Inters.ids(sharedLedgers));
+                        ct.trans(
+                                "ledgers.shared.between.staves",
+                                upper.getId(),
+                                lower.getId(),
+                                Inters.ids(sharedLedgers)));
                 shareCount += sharedLedgers.size();
 
                 for (LedgerInter ledger : sharedLedgers) {
@@ -1695,6 +1813,28 @@ public class SigReducer
         }
 
         return found;
+    }
+
+    //------------//
+    // isSameNote //
+    //------------//
+    /**
+     * Tell whether two heads linked to the same stem stand for the same note: same staff and
+     * same pitch.
+     * <p>
+     * A unison on one stem is drawn as a single head. Two heads at the same pitch on one stem
+     * come from one head read twice, or from a weak candidate read next to the real head, which
+     * is frequent on scans and photos.
+     *
+     * @param one a head
+     * @param two another head on the same stem
+     * @return true if they stand for the same note
+     */
+    private static boolean isSameNote (HeadInter one,
+                                       HeadInter two)
+    {
+        return (one.getStaff() == two.getStaff()) && (one.getIntegerPitch() == two
+                .getIntegerPitch());
     }
 
     //-----------------------//
@@ -2113,6 +2253,64 @@ public class SigReducer
     //        return false;
     //    }
     //
+    //-------------//
+    // relinkHeads //
+    //-------------//
+    /**
+     * Check again the links between the provided stem and its heads, now that the beam
+     * this stem was linked to is gone.
+     * <p>
+     * A beam at one end of a stem sets the direction in which the stem heads were linked: they
+     * were looked for away from the beam, which defines on which head side (top or bottom) the
+     * stem ends.
+     * When the beam was a false one, the stem may well go the other way, and its head links then
+     * locate the heads in the middle of the stem, so that the stem direction cannot be decided
+     * and the stem is deleted with its heads.
+     * <p>
+     * Unless the stem is still linked to another beam, the head links are thus checked again,
+     * with the stem going toward its farther end from each head.
+     *
+     * @param stem the stem left by a removed beam
+     */
+    private void relinkHeads (StemInter stem)
+    {
+        if (stem.isRemoved() || !sig.getRelations(stem, BeamStemRelation.class).isEmpty()) {
+            return;
+        }
+
+        final Line2D stemLine = stem.getMedian();
+
+        for (Relation rel : new ArrayList<>(sig.getRelations(stem, HeadStemRelation.class))) {
+            final HeadInter head = (HeadInter) sig.getEdgeSource(rel);
+            final double yHead = head.getCenter2D().getY();
+            final VerticalSide headToTail = ((yHead - stemLine.getY1()) > (stemLine.getY2()
+                    - yHead)) ? VerticalSide.TOP : VerticalSide.BOTTOM;
+            final HeadStemRelation newRel = HeadStemRelation.checkRelation(
+                    head,
+                    stemLine,
+                    null,
+                    headToTail,
+                    scale,
+                    system.getProfile());
+
+            if (head.isVip() || stem.isVip()) {
+                logger.info(
+                        "VIP relinkHeads {} {} toward {} -> {}",
+                        head,
+                        stem,
+                        headToTail,
+                        newRel);
+            }
+
+            sig.removeEdge(rel);
+
+            if (newRel != null) {
+                newRel.setConsistency(head, stem);
+                sig.addEdge(head, stem, newRel);
+            }
+        }
+    }
+
     //----------------------//
     // stemHasSingleHeadEnd //
     //----------------------//
@@ -2251,16 +2449,18 @@ public class SigReducer
 
             int modifs = 0;
 
-            modifs += checkStemEndingHeads();
-            deleted.addAll(contextualizeAndPurge());
-
-            modifs += checkHeads();
-            deleted.addAll(contextualizeAndPurge());
-
+            // Beams and hooks lacking their stems go first, so that they no longer decide
+            // the direction of their stems when heads are checked
             modifs += checkHooksHaveStem();
             deleted.addAll(contextualizeAndPurge());
 
             modifs += checkBeamsHaveBothStems();
+            deleted.addAll(contextualizeAndPurge());
+
+            modifs += checkStemEndingHeads();
+            deleted.addAll(contextualizeAndPurge());
+
+            modifs += checkHeads();
             deleted.addAll(contextualizeAndPurge());
 
             modifs += checkLedgers();
@@ -2296,6 +2496,7 @@ public class SigReducer
             logger.debug("S#{} prolog", system.getId());
 
             ///analyzeHeadStems(); // Check there is at most one stem on each side of any head
+            rescueWholeNotes(); // Before the weak heads get purged
             analyzeChords(); // Heads & beams compatibility
         }
     }
@@ -2375,6 +2576,10 @@ public class SigReducer
         private final Scale.Fraction maxTupletSlurWidth = new Scale.Fraction(
                 3,
                 "Maximum width for slur around tuplet");
+
+        private final Constant.Ratio wholeHeadGrade = new Constant.Ratio(
+                0.6,
+                "Minimum grade of a stem-less head whose ink is a whole head");
 
         private final Constant.Ratio minIou = new Constant.Ratio(
                 0.05,

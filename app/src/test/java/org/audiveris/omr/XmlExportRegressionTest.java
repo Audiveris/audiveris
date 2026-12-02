@@ -21,6 +21,17 @@
 // </editor-fold>
 package org.audiveris.omr;
 
+import org.audiveris.omr.text.tesseract.TesseractOCR;
+
+import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertNotNull;
+import static org.junit.Assert.assertTrue;
+import static org.junit.Assert.fail;
+import org.junit.BeforeClass;
+import org.junit.Test;
+import org.w3c.dom.Element;
+import org.w3c.dom.NodeList;
+
 import com.github.difflib.DiffUtils;
 import com.github.difflib.UnifiedDiffUtils;
 import com.github.difflib.patch.Patch;
@@ -49,26 +60,28 @@ import java.util.zip.ZipFile;
 
 import javax.xml.parsers.DocumentBuilderFactory;
 
-import org.audiveris.omr.text.tesseract.TesseractOCR;
-import org.junit.BeforeClass;
-import org.junit.Test;
-import org.w3c.dom.Element;
-import org.w3c.dom.NodeList;
-
-import static org.junit.Assert.assertNotNull;
-import static org.junit.Assert.fail;
-
 /**
  * Regression test that validates Audiveris' conversion of sheet-music images (png/jpg/pdf)
- * to MusicXML, against known good reference outputs.
+ * to MusicXML, against reference outputs.
  * <p>
  * The reference folder ({@code data/regression}) holds pairs of files: an input
- * image ({@code file1.png}, {@code file2.pdf}, ...) and the known good MusicXML output
- * ({@code file1.xml}, {@code file2.xml}) for it. Both files share the same base name.
+ * image ({@code file1.png}, {@code file2.pdf}, ...) and the reference MusicXML output
+ * ({@code file1.xml}, {@code file2.xml}) for it, as Audiveris currently produces it.
+ * Both files share the same base name.
+ * An optional {@code file1.config} folder holds user configuration files for this input only,
+ * such as {@code run.properties} or {@code drum-set.xml}.
+ * <p>
+ * An optional {@code file1.target.xml} holds the correct MusicXML output, when Audiveris does
+ * not produce it yet. {@code file1.xml} then holds the current output, so that any change is
+ * still detected, while the test only reports how many differences are left to the target.
+ * Targets are written by hand, the update mode below never touches them.
  * <p>
  * For every input file found in the reference folder, the test:
  * <ul>
  * <li>copies it into a temporary work folder (never touching the original),</li>
+ * <li>gives Audiveris an empty user folder in the work folder, to keep the test hermetic from
+ * the configuration of the user running it, and copies the input config folder, if any, into
+ * it,</li>
  * <li>runs the full batch pipeline ({@code -batch -transcribe -export}), with the work folder
  * as output folder,</li>
  * <li>uses an isolated Tesseract data folder containing only the English language pack,</li>
@@ -85,10 +98,15 @@ import static org.junit.Assert.fail;
  * change of content (missing or extra symbol, other pitch or duration...) is reported</li>
  * <li>absolute input paths in {@code <source>} and in the {@code source-file}
  * miscellaneous field are reduced to the bare file name</li>
- * </ul></li>
+ * </ul>
+ * </li>
  * </ul>
  * Every input file is tested, and a final report lists all failures (not just the first).
  * On failure the whole temp work folder is kept for inspection.
+ * <p>
+ * Another test transcribes, exports and prints one small input file, with OCR disabled,
+ * and checks that the outputs exist, that the MusicXML has notes but no words nor credits,
+ * and that no exception got logged.
  * <p>
  * When the environment variable {@code AUDIVERIS_UPDATE_BASELINE} is set to {@code true}
  * (or {@code 1}), the produced MusicXML becomes the new reference for each input file
@@ -97,11 +115,10 @@ import static org.junit.Assert.fail;
  */
 public class XmlExportRegressionTest
 {
-    //~ Static fields ///////////////////////////////////////////////////////////////////////////////
+    //~ Static fields/initializers -----------------------------------------------------------------
 
     /** Extensions accepted as input images. */
-    private static final List<String> INPUT_EXTENSIONS =
-            Arrays.asList("png", "jpg", "jpeg", "pdf");
+    private static final List<String> INPUT_EXTENSIONS = Arrays.asList("png", "jpg", "jpeg", "pdf");
 
     /** Timeout, in seconds, for a single file conversion. */
     private static final long TIMEOUT_SECONDS = TimeUnit.MINUTES.toSeconds(15);
@@ -125,6 +142,16 @@ public class XmlExportRegressionTest
             "org.audiveris.omr.sheet.BookManager.useOpus=false",
             "org.audiveris.omr.text.Language.defaultSpecification=eng");
 
+    /** Input file used by the batch print test, a small one. */
+    private static final String PRINT_INPUT = "zizi.png";
+
+    /** Constant to disable OCR. */
+    private static final String NO_OCR_CONSTANT =
+            "org.audiveris.omr.text.tesseract.TesseractOCR.useOCR=false";
+
+    /** Pattern to detect an exception stack trace in a log. */
+    private static final Pattern STACK_TRACE = Pattern.compile("(?m)^[ \\t]+at \\S+\\(");
+
     /** Maximum number of unified diff lines reported per file. */
     private static final int MAX_DIFF_LINES = 80;
 
@@ -133,15 +160,15 @@ public class XmlExportRegressionTest
             "https://raw.githubusercontent.com/tesseract-ocr/tessdata/main/eng.traineddata";
 
     /** Pattern to match an <encoding-date> line (volatile, dropped). */
-    private static final Pattern ENCODING_DATE =
-            Pattern.compile("\\s*<encoding-date>.*</encoding-date>\\s*");
+    private static final Pattern ENCODING_DATE = Pattern.compile(
+            "\\s*<encoding-date>.*</encoding-date>\\s*");
 
     /** Pattern to match a <software> line (carries the Audiveris version, dropped). */
     private static final Pattern SOFTWARE = Pattern.compile("\\s*<software>.*</software>\\s*");
 
     /** Pattern to match font attributes whose values vary across environments. */
-    private static final Pattern FONT_ATTRIBUTES =
-            Pattern.compile("\\s+font-(?:family|size)=\"[^\"]*\"");
+    private static final Pattern FONT_ATTRIBUTES = Pattern.compile(
+            "\\s+font-(?:family|size)=\"[^\"]*\"");
 
     /** Pattern to match the <source> element that carries the absolute input path. */
     private static final Pattern SOURCE_LINE = Pattern.compile("(<source>)(.*)(</source>)");
@@ -151,16 +178,20 @@ public class XmlExportRegressionTest
             "(<miscellaneous-field name=\"source-file\">)(.*)(</miscellaneous-field>)");
 
     /** Pattern to match position attributes, which only reflect layout. */
-    private static final Pattern POSITION_ATTRIBUTES =
-            Pattern.compile("\\s+(?:default|relative|bezier)-[xy]\\d?=\"[^\"]*\"");
+    private static final Pattern POSITION_ATTRIBUTES = Pattern.compile(
+            "\\s+(?:default|relative|bezier)-[xy]\\d?=\"[^\"]*\"");
 
     /** Pattern to match the distance elements, which only reflect layout. */
-    private static final Pattern DISTANCE_LINE =
-            Pattern.compile("<(?:system|staff)-distance>.*</(?:system|staff)-distance>");
+    private static final Pattern DISTANCE_LINE = Pattern.compile(
+            "<(?:system|staff)-distance>.*</(?:system|staff)-distance>");
 
     /** Pattern to match the display position lines of a rest. */
-    private static final Pattern REST_POSITION =
-            Pattern.compile("<display-(?:step|octave)>.*</display-(?:step|octave)>");
+    private static final Pattern REST_POSITION = Pattern.compile(
+            "<display-(?:step|octave)>.*</display-(?:step|octave)>");
+
+    /** Pattern to match the content of OCR-produced text elements (direction words, lyrics). */
+    private static final Pattern OCR_TEXT = Pattern.compile(
+            "(<(?:words|text)(?:\\s[^>]*)?>)(.*)(</(?:words|text)>)");
 
     /** The folder holding input/reference pairs. */
     private static Path regressionFolder;
@@ -204,8 +235,9 @@ public class XmlExportRegressionTest
         final List<Path> inputs = listInputFiles();
 
         if (inputs.isEmpty()) {
-            fail("No input file (png/jpg/jpeg/pdf) found in " + regressionFolder
-                    + ". Populate it with input/reference pairs, e.g. file1.png + file1.xml");
+            fail(
+                    "No input file (png/jpg/jpeg/pdf) found in " + regressionFolder
+                            + ". Populate it with input/reference pairs, e.g. file1.png + file1.xml");
         }
 
         final List<String> failures = new ArrayList<>();
@@ -225,14 +257,20 @@ public class XmlExportRegressionTest
                 }
 
                 // Work on a copy, never touch the reference folder
-                final Path tempDir;
+                Path tempDir = null;
                 final Path inputCopy;
+                final Path userFolder;
 
                 try {
                     tempDir = Files.createTempDirectory("xml-export-");
                     inputCopy = Files.copy(input, tempDir.resolve(fileName));
+                    userFolder = prepareUserFolder(
+                            tempDir.resolve("user"),
+                            input.resolveSibling(radix + ".config"));
                 } catch (IOException ex) {
-                    failures.add(fileName + ": " + ex.getMessage());
+                    failures.add(
+                            fileName + ": " + ex.getMessage() + ((tempDir != null)
+                                    ? "\nArtifacts kept in: " + tempDir : ""));
                     continue;
                 }
 
@@ -243,9 +281,17 @@ public class XmlExportRegressionTest
                             TIMEOUT_SECONDS,
                             tempDir,
                             inputCopy.toAbsolutePath(),
-                            ocrFolder);
+                            ocrFolder,
+                            userFolder,
+                            Arrays.asList("-transcribe", "-export"));
 
                     final String producedXml = readScoreXml(findSingleExportFile(tempDir));
+                    final List<String> actualLines = normalize(producedXml);
+                    reportTarget(
+                            fileName,
+                            reference,
+                            input.resolveSibling(radix + ".target.xml"),
+                            actualLines);
 
                     if (isUpdateRequested()) {
                         updateReference(reference, producedXml);
@@ -255,16 +301,17 @@ public class XmlExportRegressionTest
                         continue;
                     }
 
-                    final String expectedXml =
-                            new String(Files.readAllBytes(reference), StandardCharsets.UTF_8);
+                    final String expectedXml = new String(
+                            Files.readAllBytes(reference),
+                            StandardCharsets.UTF_8);
 
                     final List<String> expectedLines = normalize(expectedXml);
-                    final List<String> actualLines = normalize(producedXml);
                     final String diff = diffOf(expectedLines, actualLines);
 
                     if (diff == null) {
-                        System.out.println(fileName + ": matches reference ("
-                                + expectedLines.size() + " normalized lines)");
+                        System.out.println(
+                                fileName + ": matches reference (" + expectedLines.size()
+                                        + " normalized lines)");
                         okCount++;
                         deleteTree(tempDir);
                     } else {
@@ -276,8 +323,8 @@ public class XmlExportRegressionTest
                         failures.add(fileName + ":\n" + diff + "\nArtifacts kept in: " + tempDir);
                     }
                 } catch (Exception | AssertionError ex) {
-                    failures.add(fileName + ":\n" + ex.getMessage() + "\nArtifacts kept in: "
-                            + tempDir);
+                    failures.add(
+                            fileName + ":\n" + ex.getMessage() + "\nArtifacts kept in: " + tempDir);
                 }
             }
 
@@ -285,11 +332,82 @@ public class XmlExportRegressionTest
                     okCount + "/" + inputs.size() + " input file(s) converted and compared");
 
             if (!failures.isEmpty()) {
-                fail("Reference comparison failed for " + failures.size() + " file(s):\n\n"
-                        + String.join("\n\n---\n\n", failures));
+                fail(
+                        "Reference comparison failed for " + failures.size() + " file(s):\n\n"
+                                + String.join("\n\n---\n\n", failures));
             }
         } finally {
             deleteTree(ocrFolder);
+        }
+    }
+
+    //--------------------------//
+    // testBatchPrintWithoutOcr //
+    //--------------------------//
+    /**
+     * Transcribe, export and print one input file in batch, with OCR disabled.
+     * <p>
+     * Both a MusicXML file with notes but no words nor credits and a PDF file must be produced,
+     * and no exception be logged.
+     */
+    @Test
+    public void testBatchPrintWithoutOcr ()
+        throws IOException, InterruptedException
+    {
+        System.out.println("\n+++ testBatchPrintWithoutOcr");
+
+        final Path input = regressionFolder.resolve(PRINT_INPUT);
+        // Same prefix as the other test, to get the artifacts uploaded by CI on failure
+        final Path tempDir = Files.createTempDirectory("xml-export-print-");
+        final Path logFile = tempDir.resolve("audiveris-run.log");
+        boolean success = false;
+
+        try {
+            final Path inputCopy = Files.copy(input, tempDir.resolve(PRINT_INPUT));
+
+            runAudiveris(
+                    logFile,
+                    TIMEOUT_SECONDS,
+                    tempDir,
+                    inputCopy.toAbsolutePath(),
+                    null,
+                    Files.createDirectories(tempDir.resolve("user")),
+                    Arrays.asList("-transcribe", "-export", "-print", "-constant", NO_OCR_CONSTANT));
+
+            final String log = new String(Files.readAllBytes(logFile), StandardCharsets.UTF_8);
+            final Matcher matcher = STACK_TRACE.matcher(log);
+
+            if (matcher.find()) {
+                fail("Exception logged:\n" + tailOf(log.substring(0, matcher.end()), 20));
+            }
+
+            final Path exportFile = findSingleExportFile(tempDir);
+            final String xml = readScoreXml(exportFile);
+            assertTrue("Empty score exported", xml.contains("<part ") && xml.contains("<note "));
+
+            // No words nor credits, otherwise OCR was not really disabled
+            final Matcher text = Pattern.compile("<(credit-)?words[^>]*>[^<]*").matcher(xml);
+
+            if (text.find()) {
+                fail("Text found in " + exportFile + " although OCR is disabled: " + text.group());
+            }
+
+            final String radix = PRINT_INPUT.substring(0, PRINT_INPUT.lastIndexOf('.'));
+            final Path pdf = tempDir.resolve(radix + OMR.PRINT_EXTENSION);
+            assertTrue("No print file " + pdf, Files.exists(pdf));
+
+            final byte[] bytes = Files.readAllBytes(pdf);
+            assertEquals(
+                    "Not a PDF file " + pdf,
+                    "%PDF-",
+                    new String(bytes, 0, Math.min(5, bytes.length), StandardCharsets.US_ASCII));
+            success = true;
+        } finally {
+            if (success) {
+                deleteTree(tempDir);
+            } else {
+                System.out.println("Artifacts kept in: " + tempDir);
+            }
         }
     }
 
@@ -332,16 +450,15 @@ public class XmlExportRegressionTest
 
         try {
             final Path installedFolder = TesseractOCR.getInstance().getOcrFolder();
-            final Path installedEnglish = (installedFolder != null)
-                    ? installedFolder.resolve(englishData.getFileName())
-                    : null;
+            final Path installedEnglish = (installedFolder != null) ? installedFolder.resolve(
+                    englishData.getFileName()) : null;
 
-            if ((installedEnglish != null) && Files.isRegularFile(installedEnglish)
-                    && (Files.size(installedEnglish) > 0)) {
+            if ((installedEnglish != null) && Files.isRegularFile(installedEnglish) && (Files.size(
+                    installedEnglish) > 0)) {
                 Files.copy(installedEnglish, englishData);
             } else {
-                final URLConnection connection =
-                        URI.create(ENGLISH_TRAINEDDATA_URL).toURL().openConnection();
+                final URLConnection connection = URI.create(ENGLISH_TRAINEDDATA_URL).toURL()
+                        .openConnection();
                 connection.setConnectTimeout((int) TimeUnit.SECONDS.toMillis(30));
                 connection.setReadTimeout((int) TimeUnit.MINUTES.toMillis(2));
 
@@ -428,16 +545,16 @@ public class XmlExportRegressionTest
         Path dir = Paths.get("").toAbsolutePath();
 
         while (dir != null) {
-            if (Files.isDirectory(dir.resolve("data"))
-                    && Files.isDirectory(dir.resolve("app").resolve("res"))) {
+            if (Files.isDirectory(dir.resolve("data")) && Files.isDirectory(
+                    dir.resolve("app").resolve("res"))) {
                 return dir;
             }
 
             dir = dir.getParent();
         }
 
-        throw new IllegalStateException("Could not locate data from "
-                + Paths.get("").toAbsolutePath());
+        throw new IllegalStateException(
+                "Could not locate data from " + Paths.get("").toAbsolutePath());
     }
 
     //----------------------//
@@ -569,6 +686,7 @@ public class XmlExportRegressionTest
     {
         final List<String> lines = new ArrayList<>();
         boolean inRest = false;
+        boolean inCredit = false;
 
         for (String raw : xml.split("\r?\n")) {
             String line = raw.trim(); // Line endings and trailing blanks are not meaningful
@@ -579,6 +697,19 @@ public class XmlExportRegressionTest
 
             // Drop the export date and the software version, they cannot be reproduced
             if (ENCODING_DATE.matcher(line).matches() || SOFTWARE.matcher(line).matches()) {
+                continue;
+            }
+
+            // Drop whole credits (titles, composer, page texts...), they only come from OCR
+            if (line.startsWith("<credit ") || line.equals("<credit>")) {
+                inCredit = true;
+            }
+
+            if (inCredit) {
+                if (line.equals("</credit>")) {
+                    inCredit = false;
+                }
+
                 continue;
             }
 
@@ -596,6 +727,9 @@ public class XmlExportRegressionTest
             line = reduceToBaseName(SOURCE_FILE_LINE, line);
 
             line = FONT_ATTRIBUTES.matcher(line).replaceAll("");
+
+            // Ignore the recognized text itself, OCR results may vary across platforms
+            line = OCR_TEXT.matcher(line).replaceFirst("$1$3");
 
             // Ignore layout
             if (DISTANCE_LINE.matcher(line).matches()) {
@@ -631,8 +765,8 @@ public class XmlExportRegressionTest
             final DocumentBuilderFactory factory = DocumentBuilderFactory.newInstance();
             factory.setFeature("http://apache.org/xml/features/disallow-doctype-decl", true);
 
-            final NodeList rootFiles = factory.newDocumentBuilder().parse(is)
-                    .getElementsByTagName("rootfile");
+            final NodeList rootFiles = factory.newDocumentBuilder().parse(is).getElementsByTagName(
+                    "rootfile");
 
             if (rootFiles.getLength() == 0) {
                 return null;
@@ -646,6 +780,37 @@ public class XmlExportRegressionTest
 
             return null;
         }
+    }
+
+    //-------------------//
+    // prepareUserFolder //
+    //-------------------//
+    /**
+     * Create the hermetic user folder for one Audiveris run, with a copy of the provided config
+     * folder, if it exists.
+     */
+    private static Path prepareUserFolder (Path userFolder,
+                                           Path configFolder)
+        throws IOException
+    {
+        Files.createDirectories(userFolder);
+
+        if (Files.isDirectory(configFolder)) {
+            try (Stream<Path> stream = Files.walk(configFolder)) {
+                for (Path file : stream.toList()) {
+                    final Path target = userFolder.resolve(
+                            configFolder.relativize(file).toString());
+
+                    if (Files.isDirectory(file)) {
+                        Files.createDirectories(target);
+                    } else {
+                        Files.copy(file, target);
+                    }
+                }
+            }
+        }
+
+        return userFolder;
     }
 
     //--------------//
@@ -671,8 +836,9 @@ public class XmlExportRegressionTest
             if (entry == null) {
                 entry = Collections.list(zip.entries()) //
                         .stream() //
-                        .filter(e -> e.getName().toLowerCase().endsWith(".xml") && !e.getName()
-                                .startsWith("META-INF")) //
+                        .filter(
+                                e -> e.getName().toLowerCase().endsWith(".xml") && !e.getName()
+                                        .startsWith("META-INF")) //
                         .findFirst() //
                         .orElse(null);
             }
@@ -704,6 +870,40 @@ public class XmlExportRegressionTest
     }
 
     //--------------//
+    // reportTarget //
+    //--------------//
+    /**
+     * Report how far the produced MusicXML still is from the target one, if any.
+     *
+     * @param fileName    name of the input file
+     * @param reference   the reference MusicXML file
+     * @param target      the target MusicXML file, which may not exist
+     * @param actualLines the normalized produced MusicXML
+     */
+    private static void reportTarget (String fileName,
+                                      Path reference,
+                                      Path target,
+                                      List<String> actualLines)
+        throws IOException
+    {
+        if (!Files.exists(target)) {
+            return;
+        }
+
+        final List<String> targetLines = normalize(
+                new String(Files.readAllBytes(target), StandardCharsets.UTF_8));
+        final int count = DiffUtils.diff(targetLines, actualLines).getDeltas().size();
+
+        if (count == 0) {
+            System.out.println(
+                    fileName + ": matches target, move " + target.getFileName() + " over "
+                            + reference.getFileName());
+        } else {
+            System.out.println(fileName + ": " + count + " difference(s) left to target");
+        }
+    }
+
+    //--------------//
     // runAudiveris //
     //--------------//
     /**
@@ -711,23 +911,36 @@ public class XmlExportRegressionTest
      * and the application JVM options.
      * <p>
      * The process runs from the app folder (so that relative resources resolve), writes its
-     * outputs to the provided output folder (regardless of the user configuration) and
-     * its console output is captured in the provided log file.
+     * outputs to the provided output folder, uses the provided hermetic user folder instead of the
+     * one of the user running the test, and its console output is captured in the provided log
+     * file.
+     *
+     * @param logFile      file to capture the console output
+     * @param timeoutSecs  maximum duration of the run
+     * @param outputFolder folder for all outputs
+     * @param input        the input file to process
+     * @param ocrFolder    Tesseract data folder, or null to keep the environment as is
+     * @param userFolder   folder to use for configs in hermetic tests
+     * @param actions      the command line actions and options, e.g. -transcribe -export
      */
     private static void runAudiveris (Path logFile,
                                       long timeoutSecs,
                                       Path outputFolder,
                                       Path input,
-                                      Path ocrFolder)
+                                      Path ocrFolder,
+                                      Path userFolder,
+                                      List<String> actions)
         throws IOException, InterruptedException
     {
         final List<String> command = new ArrayList<>();
         command.add(Paths.get(System.getProperty("java.home"), "bin", "java").toString());
         command.addAll(getJvmArgs());
+        command.add("-D" + WellKnowns.USER_FOLDER_PROPERTY + "=" + userFolder.toAbsolutePath());
         command.add("-cp");
         command.add(System.getProperty("java.class.path"));
         command.add("org.audiveris.omr.Main");
-        Collections.addAll(command, "-batch", "-transcribe", "-export");
+        command.add("-batch");
+        command.addAll(actions);
         Collections.addAll(command, "-output", outputFolder.toAbsolutePath().toString());
 
         for (String constant : FORCED_CONSTANTS) {
@@ -741,7 +954,10 @@ public class XmlExportRegressionTest
         final ProcessBuilder builder = new ProcessBuilder(command);
         builder.directory(appFolder.toFile());
         builder.redirectErrorStream(true);
-        builder.environment().put("TESSDATA_PREFIX", ocrFolder.toAbsolutePath().toString());
+
+        if (ocrFolder != null) {
+            builder.environment().put("TESSDATA_PREFIX", ocrFolder.toAbsolutePath().toString());
+        }
 
         builder.redirectOutput(logFile.toFile());
 
@@ -755,12 +971,13 @@ public class XmlExportRegressionTest
         final int exitCode = process.exitValue();
 
         if (exitCode != 0) {
-            final String log = Files.exists(logFile)
-                    ? new String(Files.readAllBytes(logFile), StandardCharsets.UTF_8)
-                    : "<no log>";
+            final String log = Files.exists(logFile) ? new String(
+                    Files.readAllBytes(logFile),
+                    StandardCharsets.UTF_8) : "<no log>";
 
-            fail("Audiveris exited with code " + exitCode + "\n--- last log lines ---\n"
-                    + tailOf(log, 40));
+            fail(
+                    "Audiveris exited with code " + exitCode + "\n--- last log lines ---\n"
+                            + tailOf(log, 40));
         }
     }
 

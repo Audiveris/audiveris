@@ -21,6 +21,12 @@
 // </editor-fold>
 package org.audiveris.omr.util;
 
+import org.audiveris.omr.GlobalMessages;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+
+import java.util.MissingResourceException;
 import java.util.ResourceBundle;
 
 /**
@@ -31,6 +37,13 @@ import java.util.ResourceBundle;
  */
 public class Translator
 {
+    //~ Static fields/initializers -----------------------------------------------------------------
+
+    private static final Logger logger = LoggerFactory.getLogger(Translator.class);
+
+    /** The global resources, lazily built. */
+    private static ResourceBundle GLOBAL_RESOURCES;
+
     //~ Instance fields ----------------------------------------------------------------------------
 
     protected final ResourceBundle resources; // The underlying bundle of resources
@@ -38,7 +51,19 @@ public class Translator
     //~ Constructors -------------------------------------------------------------------------------
 
     /**
-     * Creates a <code>Translator</code> instance.
+     * Creates a <code>Translator</code> instance, using the GlobalMessages class.
+     */
+    public Translator ()
+    {
+        if (GLOBAL_RESOURCES == null) {
+            GLOBAL_RESOURCES = ResourceUtil.getBundle(GlobalMessages.class);
+        }
+
+        resources = GLOBAL_RESOURCES;
+    }
+
+    /**
+     * Creates a <code>Translator</code> instance, using the provided class.
      *
      * @param classe the related Java class
      */
@@ -89,6 +114,16 @@ public class Translator
      */
     public String trans (String key)
     {
-        return resources.getString(key);
+        // Obvious fix, to be removed ASAP
+        if (key.indexOf(' ') != -1) {
+            logger.error("Space found in resource key \"{}\"", key);
+        }
+
+        try {
+            return resources.getString(key);
+        } catch (MissingResourceException mre) {
+            logger.error("MissingResourceException for key \"{}\"", key, mre);
+            return key; // Better than nothing
+        }
     }
 }

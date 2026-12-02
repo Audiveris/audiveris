@@ -581,7 +581,7 @@ public class Book
         if (loader != null) {
             final int imageCount = loader.getImageCount();
             loader.dispose();
-            logger.info(ct.trans("sheets.in", path));
+            logger.info(ct.trans("sheets.in", imageCount, path));
 
             for (int i = 1; i <= imageCount; i++) {
                 stubs.add(new SheetStub(this, i));
@@ -1066,7 +1066,7 @@ public class Book
             }
         }
 
-        logger.warn(ct.trans("no.score.found.for", page));
+        logger.warn(ct.trans("no.score.found.for.page", page));
         return null;
     }
 
@@ -2578,7 +2578,7 @@ public class Book
 
         setModified(false);
         bookUpgraded = false;
-        logger.info(ct.trans("stored", bookInternals));
+        logger.debug(ct.trans("storing", bookInternals));
     }
 
     //------------//
@@ -2620,7 +2620,7 @@ public class Book
     @Override
     public String toString ()
     {
-        return new StringBuilder("Book{").append(radix).append("}").toString();
+        return new StringBuilder(ct.trans("book")).append('{').append(radix).append("}").toString();
     }
 
     //------------//

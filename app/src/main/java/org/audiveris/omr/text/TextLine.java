@@ -31,6 +31,7 @@ import org.audiveris.omr.sheet.Skew;
 import org.audiveris.omr.sig.inter.ChordNameInter;
 import org.audiveris.omr.text.WordScanner.OcrScanner;
 import org.audiveris.omr.text.tesseract.TesseractOCR;
+import org.audiveris.omr.util.Translator;
 import org.audiveris.omr.util.VerticalSide;
 
 import org.slf4j.Logger;
@@ -61,6 +62,8 @@ public class TextLine
     private static final Constants constants = new Constants();
 
     private static final Logger logger = LoggerFactory.getLogger(TextLine.class);
+
+    private static final Translator ct = new Translator();
 
     //~ Instance fields ----------------------------------------------------------------------------
 
@@ -169,8 +172,12 @@ public class TextLine
         // Discard really invalid words
         final List<TextWord> toRemove = new ArrayList<>();
 
-        for (TextWord word : getWords()) {
-            String reason = word.checkValidity();
+        final List<TextWord> lineWords = getWords();
+
+        for (int i = 0; i < lineWords.size(); i++) {
+            final TextWord word = lineWords.get(i);
+            final TextWord next = (i + 1 < lineWords.size()) ? lineWords.get(i + 1) : null;
+            String reason = word.checkValidity(next);
 
             if (reason != null) {
                 toRemove.add(word);
@@ -495,7 +502,7 @@ public class TextLine
             if (glyph != null) {
                 glyphs.add(glyph);
             } else {
-                logger.warn("Word {} with no related glyph", word);
+                logger.warn(ct.trans("word.with.no.related.glyph", word));
             }
         }
 
@@ -801,7 +808,9 @@ public class TextLine
         final Collection<TextWord> toAdd = new ArrayList<>();
         final Collection<TextWord> toRemove = new ArrayList<>();
 
-        for (TextWord word : words) {
+        for (int w = 0; w < words.size(); w++) {
+            final TextWord word = words.get(w);
+            final TextWord nextWord = (w + 1 < words.size()) ? words.get(w + 1) : null;
             final int maxCharGap = getMaxCharGap(word); // Max gap depends on word font size
             final List<TextWord> subWords = word.getSubWords(
                     this,
@@ -810,8 +819,12 @@ public class TextLine
             if (!subWords.isEmpty()) {
                 toRemove.add(word);
 
-                for (TextWord subWord : subWords) {
-                    if (subWord.checkValidity() == null)
+                for (int i = 0; i < subWords.size(); i++) {
+                    final TextWord subWord = subWords.get(i);
+                    final TextWord next = (i + 1 < subWords.size()) ? subWords.get(i + 1)
+                            : nextWord;
+
+                    if (subWord.checkValidity(next) == null)
                         toAdd.add(subWord);
                 }
             }

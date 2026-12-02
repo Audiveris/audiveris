@@ -51,7 +51,10 @@ public abstract class OcrUtil
 
     private static final Logger logger = LoggerFactory.getLogger(OcrUtil.class);
 
-    private static final Translator ct = new Translator(OcrUtil.class);
+    private static final Translator ct = new Translator();
+
+    /** Standard NO_OCR message: {@value}. */
+    public static String NO_OCR = ct.trans("no.ocr.is.available");
 
     /** The related OCR. */
     private static final OCR ocr = TesseractOCR.getInstance();
@@ -102,7 +105,7 @@ public abstract class OcrUtil
     {
         // Make sure we can use the OCR
         if (!ocr.isAvailable()) {
-            logger.info(ct.trans("no.ocr.available"));
+            logger.info(ct.trans("no.ocr.is.available"));
             return Collections.emptyList();
         }
 

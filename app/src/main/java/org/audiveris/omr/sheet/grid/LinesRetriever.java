@@ -22,7 +22,6 @@
 package org.audiveris.omr.sheet.grid;
 
 import org.audiveris.omr.OMR;
-import static org.audiveris.omr.WellKnowns.LINE_SEPARATOR;
 import org.audiveris.omr.constant.Constant;
 import org.audiveris.omr.constant.ConstantSet;
 import org.audiveris.omr.glyph.Glyph;
@@ -67,6 +66,7 @@ import static org.audiveris.omr.util.HorizontalSide.LEFT;
 import static org.audiveris.omr.util.HorizontalSide.RIGHT;
 import org.audiveris.omr.util.Navigable;
 import org.audiveris.omr.util.StopWatch;
+import org.audiveris.omr.util.Translator;
 import org.audiveris.omr.util.VerticalSide;
 import static org.audiveris.omr.util.VerticalSide.TOP;
 
@@ -86,6 +86,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collections;
 import java.util.EnumMap;
+import java.util.Iterator;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -105,6 +106,8 @@ public class LinesRetriever
     private static final Constants constants = new Constants();
 
     private static final Logger logger = LoggerFactory.getLogger(LinesRetriever.class);
+
+    private static final Translator ct = new Translator(LinesRetriever.class);
 
     //~ Instance fields ----------------------------------------------------------------------------
 
@@ -130,6 +133,9 @@ public class LinesRetriever
     /** Second collection of filaments. (for small staves) */
     private List<StaffFilament> secondFilaments;
 
+    /** Curved filaments. */
+    private List<StaffFilament> curvedFilaments;
+
     /** Sloped filaments. */
     private List<StaffFilament> slopedFilaments;
 
@@ -144,6 +150,9 @@ public class LinesRetriever
 
     /** Companion in charge of clusters of second interline, if any. */
     private ClustersRetriever smallClustersRetriever;
+
+    /** Companion in charge of clusters rescued from sloped filaments, if any. */
+    private ClustersRetriever rescueClustersRetriever;
 
     /** Too-short horizontal runs. */
     private RunTable shortHoriTable;
@@ -221,6 +230,10 @@ public class LinesRetriever
 
             // The second pass is the small one, whichever of the two sizes is the larger
             smallInterline = smallClustersRetriever.getInterline();
+        }
+
+        if (rescueClustersRetriever != null) {
+            allClusters.addAll(rescueClustersRetriever.getClusters());
         }
 
         // Discard false 1-line clusters
@@ -645,6 +658,203 @@ public class LinesRetriever
         }
     }
 
+    //-------------//
+    // extendStaff //
+    //-------------//
+    /**
+     * Try to extend the lines of the provided staff on the provided side, using the
+     * filaments that were set aside.
+     * <p>
+     * On a page that curls, the staff lines bend near the page border.
+     * The bent part of a line then gives a filament that is either curved or sloped, and which
+     * is thus discarded from the clusters, so that the staff ends where its lines begin to bend.
+     * The bar lines located beyond would then never be looked for.
+     * <p>
+     * Each line is followed, filament after filament, as long as the next filament starts close
+     * to the current line end and in the continuation of it.
+     * The extension is kept only if it is consistent for the whole staff: the lines must still
+     * be one interline apart where all of them but one exist, which a slur or any other curve
+     * crossing the staff cannot fake.
+     *
+     * @param staff      the staff to process
+     * @param side       the side to process
+     * @param candidates the filaments set aside
+     */
+    private void extendStaff (Staff staff,
+                              HorizontalSide side,
+                              List<StaffFilament> candidates)
+    {
+        final int dir = (side == RIGHT) ? 1 : -1;
+        final List<LineInfo> lines = staff.getLines();
+        final int lineCount = lines.size();
+        final List<List<StaffFilament>> chains = new ArrayList<>(lineCount);
+        final Set<StaffFilament> used = new LinkedHashSet<>();
+        final double[] ends = new double[lineCount];
+
+        for (LineInfo line : lines) {
+            final StaffFilament filament = (StaffFilament) line;
+            final List<StaffFilament> chain = new ArrayList<>();
+            Point2D end = filament.getEndPoint(side);
+            double slope = slopeAt(filament, end.getX(), dir);
+
+            while (true) {
+                StaffFilament best = null;
+                double bestReach = (dir * end.getX()) + params.minLineExtension;
+
+                for (StaffFilament fil : candidates) {
+                    if ((fil.getPartOf() != null) || used.contains(fil)) {
+                        continue;
+                    }
+
+                    final Point2D near = fil.getEndPoint(side.opposite());
+                    final Point2D far = fil.getEndPoint(side);
+                    final double reach = dir * far.getX();
+
+                    if (reach < bestReach) {
+                        continue;
+                    }
+
+                    final double gap = dir * (near.getX() - end.getX());
+
+                    if (gap > params.maxLineExtensionGap) {
+                        continue;
+                    }
+
+                    // Junction, where the filament takes over the line.
+                    // A filament end may be pulled by an object crossing the line there,
+                    // so we also check a bit further within the filament.
+                    final double xj = (gap > 0) ? near.getX() : end.getX();
+                    final double xIn = xj + (dir * Math.min(
+                            params.minLineExtension / 2.0,
+                            Math.abs(far.getX() - xj) / 2));
+                    final double dyj = Math.abs(
+                            fil.yAt(xj) - (end.getY() + (slope * (xj - end.getX()))));
+                    final double dyIn = Math.abs(
+                            fil.yAt(xIn) - (end.getY() + (slope * (xIn - end.getX()))));
+
+                    if (Math.min(dyj, dyIn) > params.maxLineJunctionDy) {
+                        continue;
+                    }
+
+                    best = fil;
+                    bestReach = reach;
+                }
+
+                if (best == null) {
+                    break;
+                }
+
+                chain.add(best);
+                used.add(best);
+                end = best.getEndPoint(side);
+                slope = slopeAt(best, end.getX(), dir);
+            }
+
+            ends[chains.size()] = end.getX();
+            chains.add(chain);
+        }
+
+        // As in buildStaves, the staff ends at the median of line ends
+        final double[] sorted = ends.clone();
+        Arrays.sort(sorted);
+
+        final int oldEnd = staff.getAbscissa(side);
+        final int newEnd = (int) Math.rint(sorted[lineCount / 2]);
+
+        if ((dir * (newEnd - oldEnd)) < params.minLineExtension) {
+            return;
+        }
+
+        // Check the lines are still one interline apart, where all lines but one exist
+        final double xCheck = (side == RIGHT) ? sorted[1] : sorted[lineCount - 2];
+        final double interline = staff.getSpecificInterline();
+        Double prevY = null;
+        int prevIndex = -1;
+        int checked = 0;
+
+        for (int i = 0; i < lineCount; i++) {
+            final Double y = yAt((StaffFilament) lines.get(i), chains.get(i), xCheck);
+
+            if (y == null) {
+                continue;
+            }
+
+            if (prevY != null) {
+                final double dy = (y - prevY) / (i - prevIndex);
+
+                if (Math.abs(dy - interline) > (params.maxLineExtensionInterlineDev * interline)) {
+                    logger.debug(
+                            "Staff#{} {} extension inconsistent at x:{} dy:{}",
+                            staff.getId(),
+                            side,
+                            xCheck,
+                            dy);
+
+                    return;
+                }
+            }
+
+            prevY = y;
+            prevIndex = i;
+            checked++;
+        }
+
+        if (checked < (lineCount - 1)) {
+            return;
+        }
+
+        // Extend the lines and the staff
+        for (int i = 0; i < lineCount; i++) {
+            final List<StaffFilament> chain = chains.get(i);
+
+            if (!chain.isEmpty()) {
+                final StaffFilament filament = (StaffFilament) lines.get(i);
+
+                for (StaffFilament fil : chain) {
+                    filament.stealSections(fil);
+                }
+
+                // The line now ends where its last extension ends
+                final Point2D end = chain.get(chain.size() - 1).getEndPoint(side);
+
+                if (side == RIGHT) {
+                    filament.setEndingPoints(filament.getStartPoint(), end);
+                } else {
+                    filament.setEndingPoints(end, filament.getStopPoint());
+                }
+            }
+        }
+
+        logger.info("Staff#{} {} end extended from {} to {}", staff.getId(), side, oldEnd, newEnd);
+        staff.setAbscissa(side, newEnd);
+    }
+
+    //--------------//
+    // extendStaves //
+    //--------------//
+    /**
+     * Try to extend every staff on each side, where its lines bend away.
+     *
+     * @see #extendStaff(Staff, HorizontalSide, List)
+     */
+    private void extendStaves ()
+    {
+        final List<StaffFilament> candidates = new ArrayList<>();
+        candidates.addAll(curvedFilaments);
+        candidates.addAll(slopedFilaments);
+        candidates.addAll(discardedFilaments);
+
+        for (Staff staff : staffManager.getStaves()) {
+            if ((staff instanceof OneLineStaff) || (staff instanceof Tablature)) {
+                continue;
+            }
+
+            for (HorizontalSide side : HorizontalSide.values()) {
+                extendStaff(staff, side, candidates);
+            }
+        }
+    }
+
     //-----------//
     // fillHoles //
     //-----------//
@@ -1053,7 +1263,7 @@ public class LinesRetriever
                             final double slope = (double) (bounds.height - line) / bounds.width;
                             return Math.abs(slope) > params.maxOneLineSlope;
                         }) //
-                        .peek(cl -> logger.info("Too sloped {} at {}", cl, cl.getBounds())) //
+                        .peek(cl -> logger.info(ct.trans("too.sloped", cl, cl.getBounds()))) //
                         .collect(Collectors.toList());
                 allClusters.removeAll(slopedOneLines);
                 oneLines.removeAll(slopedOneLines);
@@ -1069,7 +1279,7 @@ public class LinesRetriever
             final int minTrueLength = (int) Math.rint(maxTrueLength * params.minTrueLengthRatio);
             final List<LineCluster> emptyOneLines = oneLines.stream() //
                     .filter(cl -> cl.getTrueLength() < minTrueLength) //
-                    .peek(cl -> logger.info("Almost empty {} at {}", cl, cl.getBounds())) //
+                    .peek(cl -> logger.info(ct.trans("almost.empty", cl, cl.getBounds()))) //
                     .collect(Collectors.toList());
             allClusters.removeAll(emptyOneLines);
             oneLines.removeAll(emptyOneLines);
@@ -1109,7 +1319,7 @@ public class LinesRetriever
                     final Point2D belowDsk = skew.deskewed(below.getFirstLine().getEndPoint(RIGHT));
                     return belowDsk.getX() - endDsk.getX() > params.maxRightIndentation;
                 }) //
-                .peek(cl -> logger.info("Right-indented {} at {}", cl, cl.getBounds())) //
+                .peek(cl -> logger.info(ct.trans("right.indented", cl, cl.getBounds()))) //
                 .collect(Collectors.toList());
         allClusters.removeAll(indentedOneLines);
         fullOneLines.removeAll(indentedOneLines);
@@ -1145,11 +1355,13 @@ public class LinesRetriever
     //----------------------//
     /**
      * Discard all filaments that exhibit a too strong curvature.
+     *
+     * @return the collection of purged curved filaments
      */
-    private void purgeCurvedFilaments ()
+    private List<StaffFilament> purgeCurvedFilaments ()
         throws StepException
     {
-        List<Filament> toRemove = new ArrayList<>();
+        final List<StaffFilament> toRemove = new ArrayList<>();
 
         for (StaffFilament fil : filaments) {
             Point2D start = fil.getStartPoint();
@@ -1182,10 +1394,11 @@ public class LinesRetriever
 
         if (filaments.size() < 5) {
             sheet.getStub().decideOnRemoval(
-                    sheet.getId() + LINE_SEPARATOR + "Too few staff filaments: " + filaments.size()
-                            + LINE_SEPARATOR + "This sheet does not seem to contain staff lines.",
+                    ct.trans("too.few.staff.filaments", sheet.getId(), filaments.size()),
                     false);
         }
+
+        return toRemove;
     }
 
     //----------------------//
@@ -1247,6 +1460,76 @@ public class LinesRetriever
         return toRemove;
     }
 
+    //-----------------------//
+    // rescueSlopedFilaments //
+    //-----------------------//
+    /**
+     * Give the long sloped filaments a second chance, by looking for clusters among them and
+     * the filaments discarded by the clusters retrieval.
+     * <p>
+     * The sheet slope is a global value. On a photographed page that curls, a staff may be
+     * tilted with respect to the other staves, and its lines may even fan out.
+     * Some of its lines then exhibit a slope too far from sheet slope and are purged as sloped.
+     * Its remaining lines are too few to make a cluster, and they get discarded as well,
+     * so that the whole staff is lost.
+     * <p>
+     * A rescued cluster is kept only if it is a multi-line cluster that uses at least one of
+     * the rescued sloped filaments. The regular interline pattern of a cluster is what makes
+     * such rescue safe, a lonely sloped filament (a beam, a slur portion) cannot fake it.
+     */
+    private void rescueSlopedFilaments ()
+    {
+        if (slopedFilaments.isEmpty()) {
+            return;
+        }
+
+        final double sheetSlope = sheet.getSkew().getSlope();
+        final List<StaffFilament> rescued = new ArrayList<>();
+
+        for (StaffFilament fil : slopedFilaments) {
+            if (fil.getLength(HORIZONTAL) < params.minRescuedSlopedLength) {
+                continue;
+            }
+
+            final double filSlope = LineUtil.getSlope(fil.getStartPoint(), fil.getStopPoint());
+
+            if (Math.abs(sheetSlope - filSlope) <= params.maxRescuedSlopeDiff) {
+                rescued.add(fil);
+            }
+        }
+
+        if (rescued.isEmpty()) {
+            return;
+        }
+
+        // NOTA: The clusters retriever modifies the provided list
+        final List<StaffFilament> candidates = new ArrayList<>(discardedFilaments);
+        candidates.addAll(rescued);
+        Collections.sort(candidates, Entities.byId);
+
+        final ClustersRetriever retriever = new ClustersRetriever(sheet, 1, candidates);
+        retriever.buildInfo();
+
+        // Keep only the multi-line clusters that use some rescued filament
+        for (Iterator<LineCluster> it = retriever.getClusters().iterator(); it.hasNext();) {
+            final LineCluster cluster = it.next();
+
+            if (cluster.isOneLine() || rescued.stream().noneMatch(f -> f.getCluster() == cluster)) {
+                cluster.destroy();
+                it.remove();
+            }
+        }
+
+        if (retriever.getClusters().isEmpty()) {
+            return;
+        }
+
+        logger.info("Clusters rescued from sloped filaments: {}", retriever.getClusters().size());
+        rescueClustersRetriever = retriever;
+        slopedFilaments.removeIf(f -> f.getCluster() != null);
+        discardedFilaments.removeIf(f -> f.getCluster() != null);
+    }
+
     //-------------//
     // renderItems //
     //-------------//
@@ -1269,6 +1552,10 @@ public class LinesRetriever
 
             if (smallClustersRetriever != null) {
                 smallClustersRetriever.renderItems(g);
+            }
+
+            if (rescueClustersRetriever != null) {
+                rescueClustersRetriever.renderItems(g);
             }
         }
 
@@ -1499,13 +1786,13 @@ public class LinesRetriever
             filaments = factory.retrieveFilaments(hLag.getEntities());
 
             // Purge curved filaments
-            purgeCurvedFilaments();
+            curvedFilaments = purgeCurvedFilaments();
 
             // Compute global slope out of longest filaments
             watch.start("retrieveGlobalSlope");
             globalSlope = retrieveGlobalSlope();
             sheet.setSkew(new Skew(globalSlope, sheet));
-            logger.info("Global slope: {}", String.format("%.5f", globalSlope));
+            logger.info(ct.trans("global.slope", String.format("%.5f", globalSlope)));
 
             // Purge sloped filaments
             slopedFilaments = purgeSlopedFilaments();
@@ -1521,11 +1808,15 @@ public class LinesRetriever
             if ((smallInterline != null) && !discardedFilaments.isEmpty()) {
                 secondFilaments = discardedFilaments;
                 Collections.sort(secondFilaments, Entities.byId);
-                logger.info("Searching clusters with smallInterline: {}", smallInterline);
+                logger.info(ct.trans("searching.small.clusters", smallInterline));
                 watch.start("smallClustersRetriever");
                 smallClustersRetriever = new ClustersRetriever(sheet, 2, secondFilaments);
                 discardedFilaments = smallClustersRetriever.buildInfo();
             }
+
+            // Give a second chance to the long sloped filaments
+            watch.start("rescueSlopedFilaments");
+            rescueSlopedFilaments();
 
             if (logger.isDebugEnabled()) {
                 logger.debug("Discarded filaments: {}", Entities.ids(discardedFilaments));
@@ -1534,11 +1825,70 @@ public class LinesRetriever
             // Convert clusters into staves
             watch.start("BuildStaves");
             buildStaves();
+
+            // Follow staff lines that bend away near a staff end
+            watch.start("extendStaves");
+            extendStaves();
         } finally {
             if (constants.printWatch.isSet()) {
                 watch.print();
             }
         }
+    }
+
+    //---------//
+    // slopeAt //
+    //---------//
+    /**
+     * Report the slope of the provided filament at its end located at abscissa x.
+     *
+     * @param fil the filament
+     * @param x   abscissa of filament end
+     * @param dir 1 for the right end, -1 for the left end
+     * @return the local slope
+     */
+    private double slopeAt (StaffFilament fil,
+                            double x,
+                            int dir)
+    {
+        final double length = fil.getStopPoint().getX() - fil.getStartPoint().getX();
+        final double dx = Math.min(length, scale.getInterline());
+
+        if (dx <= 0) {
+            return globalSlope;
+        }
+
+        final double x1 = x - (dir * dx);
+
+        return (fil.yAt(x) - fil.yAt(x1)) / (x - x1);
+    }
+
+    //-----//
+    // yAt //
+    //-----//
+    /**
+     * Report the ordinate at x of a line, perhaps extended by a chain of filaments.
+     *
+     * @param line  the line
+     * @param chain the chain of filaments that extends the line
+     * @param x     the provided abscissa
+     * @return the ordinate found, or null if neither the line nor its chain covers x
+     */
+    private static Double yAt (StaffFilament line,
+                               List<StaffFilament> chain,
+                               double x)
+    {
+        for (StaffFilament fil : chain) {
+            if ((x >= fil.getStartPoint().getX()) && (x <= fil.getStopPoint().getX())) {
+                return fil.yAt(x);
+            }
+        }
+
+        if ((x >= line.getStartPoint().getX()) && (x <= line.getStopPoint().getX())) {
+            return line.yAt(x);
+        }
+
+        return null;
     }
 
     //~ Inner Classes ------------------------------------------------------------------------------
@@ -1623,6 +1973,22 @@ public class LinesRetriever
                 1.0,
                 "Maximum abscissa delta between line end and staff end");
 
+        private final Scale.Fraction minLineExtension = new Scale.Fraction(
+                1.0,
+                "Minimum extension of a staff line beyond its end");
+
+        private final Scale.Fraction maxLineExtensionGap = new Scale.Fraction(
+                4.0,
+                "Maximum abscissa gap between a staff line end and its extension");
+
+        private final Scale.Fraction maxLineJunctionDy = new Scale.Fraction(
+                0.35,
+                "Maximum ordinate gap between a staff line end and its extension");
+
+        private final Constant.Ratio maxLineExtensionInterlineDev = new Constant.Ratio(
+                0.25,
+                "Maximum deviation from interline between extended staff lines");
+
         private final Scale.Fraction patternWidth = new Scale.Fraction(
                 1.0,
                 "Width of probe for staff pattern");
@@ -1638,6 +2004,15 @@ public class LinesRetriever
         private final Scale.Fraction minLengthForSlopeCheck = new Scale.Fraction(
                 4.0,
                 "Minimum filament length for strict slope check");
+
+        private final Scale.Fraction minRescuedSlopedLength = new Scale.Fraction(
+                8.0,
+                "Minimum length for a sloped filament to be rescued");
+
+        private final Constant.Double maxRescuedSlopeDiff = new Constant.Double(
+                "radians",
+                0.05,
+                "Maximum delta slope between a rescued filament and sheet");
 
         private final Scale.Fraction maxStickerConnectionLength = new Scale.Fraction(
                 0.05,
@@ -1803,6 +2178,14 @@ public class LinesRetriever
         /** Maximum abscissa delta between concrete line end and staff end */
         final int maxEndingDx;
 
+        final int minLineExtension;
+
+        final int maxLineExtensionGap;
+
+        final double maxLineJunctionDy;
+
+        final double maxLineExtensionInterlineDev;
+
         /** Width used for staff pattern */
         final int patternWidth;
 
@@ -1819,6 +2202,10 @@ public class LinesRetriever
         final int minRadius;
 
         final int minLengthForSlopeCheck;
+
+        final int minRescuedSlopedLength;
+
+        final double maxRescuedSlopeDiff;
 
         final int maxStickerConnectionLength;
 
@@ -1849,10 +2236,16 @@ public class LinesRetriever
             maxStickerGap = scale.toPixelsDouble(constants.maxStickerGap);
             maxThinStickerWeight = scale.toPixels(constants.maxThinStickerWeight);
             maxEndingDx = scale.toPixels(constants.maxEndingDx);
+            minLineExtension = scale.toPixels(constants.minLineExtension);
+            maxLineExtensionGap = scale.toPixels(constants.maxLineExtensionGap);
+            maxLineJunctionDy = scale.toPixelsDouble(constants.maxLineJunctionDy);
+            maxLineExtensionInterlineDev = constants.maxLineExtensionInterlineDev.getValue();
             patternWidth = scale.toPixels(constants.patternWidth);
             patternJitter = scale.toPixels(constants.patternJitter);
             minRadius = scale.toPixels(constants.minRadius);
             minLengthForSlopeCheck = scale.toPixels(constants.minLengthForSlopeCheck);
+            minRescuedSlopedLength = scale.toPixels(constants.minRescuedSlopedLength);
+            maxRescuedSlopeDiff = constants.maxRescuedSlopeDiff.getValue();
             maxStickerConnectionLength = scale.toPixels(constants.maxStickerConnectionLength);
             minStaffLength = scale.toPixels(constants.minStaffLength);
             maxRightIndentation = scale.toPixels(constants.maxRightIndentation);

@@ -208,7 +208,7 @@ public abstract class LogUtil
             final Path configPath = Paths.get(loggingProp).toAbsolutePath();
 
             if (Files.exists(configPath)) {
-                messages.add(new Message(Level.INFO, "configuration.found.at", configPath));
+                messages.add(new Message(Level.INFO, "logging.config.found.at", configPath));
 
                 return;
             }
@@ -218,7 +218,7 @@ public abstract class LogUtil
         final Path configPath = CONFIG_FOLDER.resolve(LOGBACK_FILE_NAME).toAbsolutePath();
 
         if (Files.exists(configPath)) {
-            messages.add(new Message(Level.INFO, "configuration.found.at", configPath));
+            messages.add(new Message(Level.INFO, "logging.config.found.at", configPath));
             System.setProperty(LOGBACK_LOGGING_KEY, configPath.toString());
 
             return;
@@ -244,7 +244,7 @@ public abstract class LogUtil
             }
 
             if (Files.exists(localPath)) {
-                messages.add(new Message(Level.INFO, "configuration.found.at", configUri));
+                messages.add(new Message(Level.INFO, "logging.config.found.at", configUri));
                 System.setProperty(LOGBACK_LOGGING_KEY, localPath.toString());
 
                 return;
@@ -254,7 +254,7 @@ public abstract class LogUtil
         }
 
         // 4/ We need a default configuration
-        messages.add(new Message(Level.INFO, "minimal.configuration"));
+        messages.add(new Message(Level.INFO, "logging.minimal.config"));
 
         LoggerContext loggerContext = (LoggerContext) LoggerFactory.getILoggerFactory();
         Logger root = (ch.qos.logback.classic.Logger) LoggerFactory.getLogger(
@@ -387,10 +387,12 @@ public abstract class LogUtil
     // Message //
     //---------//
     /**
-     * Message whose translation can be differed (typically until the user locale is known).
+     * Message whose translation must be differed (typically until the user locale is known).
      */
     public static class Message
     {
+        private static Translator ct;
+
         public final Level level;
 
         public final String key;
@@ -408,7 +410,9 @@ public abstract class LogUtil
 
         public String translated ()
         {
-            final Translator ct = new Translator(LogUtil.class);
+            if (ct == null) {
+                ct = new Translator(); // Lazy elaboration
+            }
 
             if (arguments == null)
                 return ct.trans(key);

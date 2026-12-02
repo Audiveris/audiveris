@@ -25,6 +25,7 @@ import org.audiveris.omr.sheet.Book;
 import org.audiveris.omr.sheet.SheetStub;
 import org.audiveris.omr.sheet.ui.SimpleSheetPainter;
 import org.audiveris.omr.step.OmrStep;
+import org.audiveris.omr.util.Translator;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -54,6 +55,8 @@ public class BookPdfOutput
     //~ Static fields/initializers -----------------------------------------------------------------
 
     private static final Logger logger = LoggerFactory.getLogger(BookPdfOutput.class);
+
+    private static final Translator ct = new Translator();
 
     //~ Instance fields ----------------------------------------------------------------------------
 
@@ -95,13 +98,14 @@ public class BookPdfOutput
         Document document = null;
         PdfWriter writer = null;
         final List<Integer> printedIds = new ArrayList<>();
+        boolean completed = false;
 
         try {
             fos = new FileOutputStream(file);
 
             for (SheetStub stub : stubs) {
                 if (!stub.isDone(OmrStep.GRID)) {
-                    logger.info("{} has not reached GRID step yet, no printout.", stub);
+                    logger.info(ct.trans("not.reached.grid.no.printout", stub));
 
                     continue;
                 }
@@ -140,17 +144,27 @@ public class BookPdfOutput
                 printedIds.add(stub.getNumber());
             }
 
-            logger.info("Printed sheet(s): {}", printedIds);
+            logger.info(ct.trans("printed.sheets", printedIds));
+            completed = true;
         } finally {
             if (document != null) {
-                document.close();
+                try {
+                    document.close();
+                } catch (RuntimeException ex) {
+                    // A failed page painting leaves the document unbalanced:
+                    // don't let this closing error hide the original exception
+                    if (completed) {
+                        throw ex;
+                    }
+
+                    logger.debug("Error closing incomplete document {}", ex.toString());
+                }
             }
 
             if (fos != null) {
                 try {
                     fos.close();
-                } catch (IOException ignored) {
-                }
+                } catch (IOException ignored) {}
             }
         }
     }

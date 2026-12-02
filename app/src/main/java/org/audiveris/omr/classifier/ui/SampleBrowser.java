@@ -50,6 +50,7 @@ import org.audiveris.omr.ui.symbol.MusicFamily;
 import org.audiveris.omr.ui.symbol.ShapeSymbol;
 import org.audiveris.omr.ui.util.FixedWidthIcon;
 import org.audiveris.omr.ui.util.Panel;
+import org.audiveris.omr.ui.util.UILookAndFeel;
 import org.audiveris.omr.ui.util.UIUtil;
 import org.audiveris.omr.ui.util.WaitingTask;
 
@@ -57,7 +58,6 @@ import org.jdesktop.application.Action;
 import org.jdesktop.application.Application;
 import org.jdesktop.application.ApplicationActionMap;
 import org.jdesktop.application.ResourceMap;
-import org.jdesktop.application.SingleFrameApplication;
 
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -121,7 +121,7 @@ import javax.swing.event.ListSelectionListener;
  * @author Hervé Bitteur
  */
 public class SampleBrowser
-        extends SingleFrameApplication
+        extends OmrGui
         implements ChangeListener
 {
     //~ Static fields/initializers -----------------------------------------------------------------
@@ -982,7 +982,9 @@ public class SampleBrowser
     {
         standAlone = true;
 
-        Locale.setDefault(Locale.US);
+        // Set UI Look and Feel
+        UILookAndFeel.setUI(null);
+        Locale.setDefault(Locale.ENGLISH);
 
         // Off we go...
         Application.launch(SampleBrowser.class, args);
@@ -1233,7 +1235,7 @@ public class SampleBrowser
 
             setFont(list.getFont());
             setText(shape.name());
-            setToolTipText(shape.getDescription());
+            setToolTipText(shape.getLocalizedName());
 
             final ShapeSymbol symbol = shape.getDecoratedSymbol(MusicFamily.Bravura);
             if (symbol != null) {
