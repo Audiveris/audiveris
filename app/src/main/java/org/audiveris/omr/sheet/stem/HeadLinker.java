@@ -227,7 +227,11 @@ public class HeadLinker
             logger.info("VIP {} inspectCLinkers", this);
         }
 
-        final int stemProfile = system.getSheet().getStub().getProfile();
+        // Items must be retrieved up to the highest stem profile level that
+        // linkSides may ever attempt (see the retry with higher profile below)
+        final int stemProfile = Math.max(
+                system.getSheet().getStub().getProfile(),
+                Profiles.RATHER_GOOD_HEAD);
 
         // Look for targets in all corners
         for (HeadCorner corner : HeadCorner.values()) {
