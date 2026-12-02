@@ -58,7 +58,6 @@ import org.audiveris.omr.sheet.Sheet;
 import org.audiveris.omr.sheet.Staff;
 import org.audiveris.omr.sheet.SystemInfo;
 import org.audiveris.omr.sheet.grid.LineInfo;
-import org.audiveris.omr.sheet.header.StaffHeader;
 import org.audiveris.omr.sig.GradeImpacts;
 import org.audiveris.omr.sig.SIGraph;
 import org.audiveris.omr.sig.inter.AbstractBeamInter;
@@ -235,6 +234,9 @@ public class NoteHeadsBuilder
     /** All head templates for this sheet. */
     private final EnumSet<Shape> sheetTemplateNotesAll;
 
+    /** Head templates for a standard staff, the same as on a sheet without drum notation. */
+    private final EnumSet<Shape> stdTemplateNotesAll;
+
     /** All stem head templates for this sheet. */
     private final EnumSet<Shape> sheetTemplateNotesStem;
 
@@ -289,6 +291,8 @@ public class NoteHeadsBuilder
         scale = sheet.getScale();
 
         sheetTemplateNotesAll = ShapeSet.getTemplateNotesAll(sheet);
+        stdTemplateNotesAll = EnumSet.copyOf(
+                ShapeSet.getProcessedShapes(sheet, ShapeSet.Heads, false));
         sheetTemplateNotesStem = ShapeSet.getTemplateNotesStem(sheet);
         sheetTemplateNotesHollow = ShapeSet.getTemplateNotesHollow(sheet);
 
@@ -2217,8 +2221,9 @@ public class NoteHeadsBuilder
         {
             final Staff staff = line.getStaff();
 
-            if (!isUnpitched(staff)) {
-                return sheetTemplateNotesAll;
+            if (!staff.isUnpitched()) {
+                // A standard staff is read exactly as on a sheet without drum notation
+                return stdTemplateNotesAll;
             }
 
             // Here below, we are dealing with a drum staff
@@ -2273,7 +2278,7 @@ public class NoteHeadsBuilder
         {
             final Shape full = GHOSTED.get(head.getShape());
 
-            if ((full == null) || !isUnpitched(head.getStaff())) {
+            if ((full == null) || !head.getStaff().isUnpitched()) {
                 return head;
             }
 
