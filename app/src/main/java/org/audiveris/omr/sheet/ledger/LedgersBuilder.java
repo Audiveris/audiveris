@@ -499,7 +499,10 @@ public class LedgersBuilder
                 if (grade >= suite.getMinThreshold()) {
                     LedgerInter ledger = stick2ledger.get(stick);
 
-                    if (ledger == null) {
+                    // On rebuild, a candidate stick whose previous interpretation has been
+                    // removed (typically because it lost an overlap exclusion against another
+                    // ledger, itself discarded afterwards) deserves a fresh interpretation.
+                    if ((ledger == null) || ledger.isRemoved()) {
                         Glyph glyph = glyphIndex.registerOriginal(stick.toGlyph(null));
                         ledger = new LedgerInter(glyph, impacts);
                         ledger.setIndex(index);
