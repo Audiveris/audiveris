@@ -100,9 +100,13 @@ Open if needed, then select the "NoStaff" view tab that shows the transcribed sc
 It's helpful to see the quality of the image that is used for the internal score processing,
 because staff line removal can lead to collateral damages in some cases.
 
+(needs the ``SPECIFIC_VIEWS`` advanced topic)
+
 ## Display line glyphs
 
 Open the "StaffLineGlyphs" view tab that shows just the "removed" pixels of staff lines.
+
+(needs the ``SPECIFIC_VIEWS`` advanced topic)
 
 ## Print sheet as
 
