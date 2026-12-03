@@ -3,15 +3,14 @@ name: Build & Test Audiveris
 # Execute this workflow on every push
 on:
   - push
-  - workflow_dispatch:
-      inputs:
-        regression:
-          description: 'Exclude regression tests?'
-          required: true
-          default: false
-          type: boolean
+  - workflow_dispatch
+    - inputs
+      - regression
+        - description 'Exclude regression tests?'
+        - required true
+        - default false
+        - type boolean
         
-
 permissions:
   contents: read
 
