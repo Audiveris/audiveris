@@ -1311,7 +1311,7 @@ public class SheetStub
 
             return img;
         } catch (IOException ex) {
-            logger.warn(ct.trans("error.loading.image.path", si.path, ex), ex);
+            logger.warn(ct.trans("error.loading.image", si.path, ex), ex);
 
             return null;
         }

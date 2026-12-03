@@ -310,7 +310,7 @@ public class PlayList
                 return playlist;
             }
         } catch (IOException | JAXBException ex) {
-            logger.warn(ct.trans("Error loading playlist", sourcePath, ex), ex);
+            logger.warn(ct.trans("error.loading.playlist", sourcePath, ex), ex);
 
             return null;
         }
