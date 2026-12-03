@@ -48,7 +48,7 @@ This allows several cross-validations within a multi-staff system:
 
 To process each staff header, the engine uses the no-staff image
 -- the binary image where all staff line pixels have been removed,
-made available by the [``GRID`` step](./grid.md#no-staff-image).
+made available by the [``GRID`` step](./grid.md#the-no-staff-image).
 
 With a projection to the x-axis, this allows to detect the blanks between the header components
 and thus limit the region of interest for each of them.

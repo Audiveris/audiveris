@@ -9,7 +9,7 @@ nav_order: 2
 {: .no_toc }
 
 The {{ site.tools_preferences }} pull-down menu opens this dialog, 
-focused on on the handling of a few user preferences.
+focused on the handling of a few user preferences.
 
 It operates at a much higher level than the direct handling of [application constants](../advanced/constants.md) (a low-level feature you can safely ignore in a first reading).
 
@@ -48,7 +48,7 @@ This option is disabled by default.
 
 ## Early steps
 
-This box allows to define which step is automatically trigerred on an input file.
+This box allows to define which step is automatically triggered on an input file.
 
 ## Default plugin
 

@@ -53,7 +53,7 @@ contain these files:
 | **Audiveris-5.7.0-windows-x86_64.msi** | 66.3 MB   | Windows installer |       | x86_64 |
 | **Audiveris-5.7.0-windowsConsole-x86_64.msi** | 66.3 MB   | Windows installer | Console | x86_64 |
 | **Audiveris_Handbook-5.7.0.pdf** | 12.9 MB   | PDF manual |  |  |
-| **Audiveris_Schemas_Doc-5.7.0.pdf** | 1 MB   | Developer doc |  |  |
+| **Audiveris_Schemas_Doc-5.7.0.zip** | 1 MB   | Developer doc |  |  |
 
 Remarks:
 - for **macOS**, two different installers are provided:
@@ -135,7 +135,7 @@ The application can be launched in different ways:
 | Double-clicking on the Audiveris icon located on Windows **desktop** | ![](../../assets/images/windows_desktop_shortcut.png) |
 | Entering Audiveris in the Windows **search area** and selecting an action | ![](../../assets/images/windows_search_area.png) |
 | Double-clicking on a **`.omr` file**, since the `.omr` file extension (which represents a  Book) has been associated with Audiveris application | ![](../../assets/images/windows_book_file.png) |
-| In a terminal window, entering a **command**  refering to the program location | "C:\Program Files\Audiveris\Audiveris.exe" `<potential arguments>` |
+| In a terminal window, entering a **command**  referring to the program location | "C:\Program Files\Audiveris\Audiveris.exe" `<potential arguments>` |
  
 Again, since the application is installed by WinGet, it will not generate any alerts from the antivirus.
 
@@ -238,7 +238,7 @@ The application can be launched in a variety of ways:
 | Opening the Windows **start menu** and selecting the Audiveris icon                                                                           | ![](../../assets/images/windows_start_menu.png)                    |
 | Double-clicking on the Audiveris icon located on Windows **desktop**                                                                          | ![](../../assets/images/windows_desktop_shortcut.png)              |
 | Double-clicking on a **`.omr` file**, since the `.omr` file extension (which represents a  Book) is associated with the Audiveris application | ![](../../assets/images/windows_book_file.png)                     |
-| In a terminal window, entering a **command**  refering to the program location                                                                | "C:\Program Files\Audiveris\Audiveris.exe" `<potential arguments>` |
+| In a terminal window, entering a **command**  referring to the program location                                                                | "C:\Program Files\Audiveris\Audiveris.exe" `<potential arguments>` |
 
 The very first time Audiveris is launched some anti-virus software may get in the way:
 
@@ -342,7 +342,14 @@ $ flatpak run org.audiveris.audiveris
 
 ### Uninstallation
 
-TODO
+In a terminal, use one of these commands:
+```sh
+# To just uninstall
+$ flatpak uninstall org.audiveris.audiveris
+
+# To also remove the user data (configuration, logs, cache) kept in $HOME/.var/app/org.audiveris.audiveris
+$ flatpak uninstall --delete-data org.audiveris.audiveris
+```
 
 
 ## macOS installer
@@ -389,4 +396,8 @@ Since the app is not signed, macOS will block it by default. To allow it to run,
 
 ### Uninstallation
 
-TODO
+Drag `Audiveris.app` from your **Applications** folder to the **Trash**, then empty the Trash.
+
+This does not remove the user configuration folder, `$HOME/Library/Application Support/AudiverisLtd/audiveris`.
+You can delete it as well if you no longer need it
+(see the [Essential folders](../../reference/folders/essential.md) section).

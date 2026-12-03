@@ -19,7 +19,7 @@ Table of contents
 ## Install languages
 
 Open a dialog to select and download additional OCR languages. 
-See [OCR languages](../../guides/main/languages.md#getting-additional-languages).
+See [OCR languages](../../guides/main/languages.md#installing-languages).
 
 ## Browse global repository
 

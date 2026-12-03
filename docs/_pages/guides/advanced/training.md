@@ -15,7 +15,7 @@ ignore this training section.
 However, if the score(s) we want to transcribe use some specific music font significantly different
 from the provided examples, we may consider training the classifier to better fit our case.
 
-First, let's make sure we have enabled the `SAMPLES` topic in the {{ site.tools_advanced }} menu,
+First, let's make sure we have enabled the `SAMPLES` topic in the {{ site.tools_advanced }} section,
 and restarted the application to take this advanced topic into account in all UI corners.
 
 Then, we will need a bunch of training samples (a sample is basically a glyph and a shape).

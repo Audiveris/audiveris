@@ -11,7 +11,7 @@ This chapter describes how to set up repositories of Glyph samples and how to ca
 global repository so that it can be used for training.
 
 Note: To use this feature, make sure the advanced `SAMPLES` topic is activated.
-If not, select the `SAMPLES` topic in the {{ site.tools_advanced }} menu
+If not, select the `SAMPLES` topic in the {{ site.tools_advanced }} section
 (and restart the application).
 
 Audiveris basic classifier is a Glyph classifier, which means that it needs to be trained with
@@ -81,7 +81,7 @@ To work on the **GLOBAL** repository, we use the `Tools → Browse Global Reposi
 It will work on the `samples.zip` and `images.zip` files if any are found in our own `config/train`
 folder (see the [Train folder](../../reference/folders/essential.md#train-folder) section).
 
-To work on a **book** repository, we use the `Book → View Book Repository...` pull-down menu.
+To work on a **book** repository, we use the `Book → Browse book repository` pull-down menu.
 We will be able to pick and merge book repositories into the GLOBAL repository later on,
 because the training process uses only the GLOBAL repository.
 

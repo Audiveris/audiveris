@@ -54,7 +54,7 @@ Reset all sheets of a book to the initial state, as if it were just loaded as a 
 
 ## Reset book to binary
 
-Same as `Reset book to bray` above, except that the initial processing of the images
+Same as `Reset book to gray` above, except that the initial processing of the images
 from gray-scale to B&W image is kept.
 
 ## Transcribe book

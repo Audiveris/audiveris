@@ -143,12 +143,12 @@ audiveris_functional_version: "5.11"
 master_java_version: 25
 
 # File menu paths
-file_input:           <a href="/audiveris/_pages/reference/menus/file/#input"><code>File → Input</code></a>
+file_input:           <a href="/audiveris/_pages/reference/menus/file/#import-files"><code>File → Import files</code></a>
 
 # Book menu paths
 book_split:           <a href="/audiveris/_pages/reference/menus/book/#split-and-merge"><code>Book → Split and merge</code></a>
 book_parameters:      <a href="/audiveris/_pages/reference/menus/book/#set-book-parameters"><code>Book → Set book parameters</code></a>
-book_transcribe:      <a href="/audiveris/_pages/reference/menus/book/#transcrive-book"><code>Book → Transcribe book</code></a>
+book_transcribe:      <a href="/audiveris/_pages/reference/menus/book/#transcribe-book"><code>Book → Transcribe book</code></a>
 book_swap:            <a href="/audiveris/_pages/reference/menus/book/#swap-book-sheets"><code>Book → Swap book sheets</code></a>
 book_select:          <a href="/audiveris/_pages/reference/menus/book/#select-sheets"><code>Book → Select sheets</code></a>
 book_print:           <a href="/audiveris/_pages/reference/menus/book/#print-book"><code>Book → Print book</code></a>
@@ -170,7 +170,7 @@ sheet_scale_plots:    <a href="/audiveris/_pages/reference/menus/sheet/#display-
 sheet_staves_plots:   <a href="/audiveris/_pages/reference/menus/sheet/#display-staves-plots"><code>Sheet → Display staves plots</code></a>
 sheet_stem_plot:      <a href="/audiveris/_pages/reference/menus/sheet/#display-stem-plot"><code>Sheet → Display stem plot</code></a>
 sheet_binary:         <a href="/audiveris/_pages/reference/menus/sheet/#display-binary"><code>Sheet → Display binary</code></a>
-sheet_nostaff:        <a href="/audiveris/_pages/reference/menus/sheet/#display-nostaff"><code>Sheet → Display no-staff</code></a>
+sheet_nostaff:        <a href="/audiveris/_pages/reference/menus/sheet/#display-nostaff"><code>Sheet → Display noStaff</code></a>
 sheet_sample:         <a href="/audiveris/_pages/reference/menus/sheet/#sample-sheet-symbols"><code>Sheet → Sample sheet symbols</code></a>
 
 # View menu paths
@@ -185,15 +185,16 @@ view_chords:          <a href="/audiveris/_pages/reference/menus/view/#show-chor
 view_parts:           <a href="/audiveris/_pages/reference/menus/view/#show-part-names"><code>View → Show part names</code></a>
 
 # Tools menu paths
-tools_languages:      <a href="/audiveris/_pages/reference/menus/tools/#languages"><code>Tools → Languages</code></a>
+tools_languages:      <a href="/audiveris/_pages/reference/menus/tools/#install-languages"><code>Tools → Install languages</code></a>
 tools_train:          <a href="/audiveris/_pages/reference/menus/tools/#train-classifier"><code>Tools → Train classifier</code></a>
 tools_memory:         <a href="/audiveris/_pages/reference/menus/tools/#memory"><code>Tools → Memory</code></a>
 tools_constants:      <a href="/audiveris/_pages/reference/menus/tools/#constants"><code>Tools → Constants</code></a>
 tools_preferences:    <a href="/audiveris/_pages/reference/menus/tools/#preferences"><code>Tools → Preferences</code></a>
+tools_advanced:       <a href="/audiveris/_pages/guides/main/preferences/#advanced-options"><code>Tools → Preferences → Advanced options</code></a>
 
 # Help menu paths
 help_handbook:        <a href="/audiveris/_pages/reference/menus/help/#handbook"><code>Help → Handbook</code></a>
-help_updates:         <a href="/audiveris/_pages/reference/menus/help/#check-for-updates"><code>Help → Check for updates</code></a>
+help_updates:         <a href="/audiveris/_pages/reference/menus/help/#check-for-update"><code>Help → Check for update</code></a>
 help_about:           <a href="/audiveris/_pages/reference/menus/help/#about"><code>Help → About</code></a>
 
 # Popup menu paths

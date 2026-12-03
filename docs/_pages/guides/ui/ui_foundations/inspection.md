@@ -73,7 +73,7 @@ resulting in erroneous durations and abnormal measures.
 Such small glyphs are often the result of poor segmentation and in many cases we cannot easily
 detect them by visual inspection.
 
-Since the 5.4 release, there is a view option called the "Jumbo" mode, selectable via the {{ site.view_jumbos}} menu item (or the `F7` funtion key).
+Since the 5.4 release, there is a view option called the "Jumbo" mode, selectable via the {{ site.view_jumbos}} menu item (or the `F7` function key).
 
 When this option is set, all augmentation dots in the current sheet are displayed as big red dots,
 so they can really stand out:

@@ -53,8 +53,8 @@ Therefore:
 - All "long" vertical runs are set aside into the _vertical LAG_.
 - All remaining pixels are organized in horizontal runs gathered in the _horizontal LAG_.
 
-Then, within each [LAG](../../tutorials/main_concepts/run_section.md#lag), adjacent runs are organized into
-[sections](../../tutorials/main_concepts/run_section.md#section).
+Then, within each [LAG](../../tutorials/main_concepts/run_section.md#section-and-lag), adjacent runs are organized into
+[sections](../../tutorials/main_concepts/run_section.md#section-and-lag).
 
 The horizontal sections are further separated between short sections and long sections,
 because the long sections will drive the staff lines detection.
@@ -97,7 +97,7 @@ via its detected lines.
 Since the engine knows the top line and the bottom line for each staff, it can compute a projection 
 of all black pixels located between these two lines onto the x-axis.[^one_line_projection]
 
-Provided we have activated the ``PLOTS`` topic in the {{ site.tools_advanced }} pull-down menu,
+Provided we have activated the ``PLOTS`` topic in the {{ site.tools_advanced }} section,
 we can visualize this projection:
 - either via the {{ site.sheet_staves_plots}} pull-down menu
 - or via the {{ site.popup_staff }} contextual menu from a staff

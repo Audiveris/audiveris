@@ -68,7 +68,7 @@ The result is an input image like this one (still for the ``chula`` example):
 On this input, it is easy to build a histogram of horizontal black runs lengths, as shown below.
 
 We can display this histogram via the {{ site.sheet_stem_plot }} pull-down menu
--- provided we have activated the ``PLOTS`` topic in the {{ site.tools_advanced }} menu.
+-- provided we have activated the ``PLOTS`` topic in the {{ site.tools_advanced }} section.
 
 ![chula stems histo](../../assets/images/chula_stems_histo.png)
 

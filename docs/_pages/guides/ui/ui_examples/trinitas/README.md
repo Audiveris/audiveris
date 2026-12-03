@@ -889,7 +889,7 @@ Here are all the textual elements found in this book
 (we ignore text that represents a measure number)
 
 | Original sentence | OCR output | Comments |
-| :--- | :--- | :--- | :---: |
+| :--- | :--- | :--- |
 | O lux beata Trinitas |  ® fax Beam Ërinitas | Latin, gothic? font, OCR totally wrong |
 | _Der du bist drei in Einigkeit._ | Der du _bist drei_ in _Einigkeit._ |German, OCR mix of italic & standard  |
 | Restitution par P. Gouin. | Restitution par P. Gouin.| French  |

@@ -63,7 +63,7 @@ With all these vertical run lengths read in the whole image, the engine builds t
   2. combined with the length of the black run **below** if any
 
 The final histograms can be viewed via the {{ site.sheet_scale_plots }} pull-down menu
--- provided we have activated the ``PLOTS`` topic in the {{ site.tools_advanced }} menu.
+-- provided we have activated the ``PLOTS`` topic in the {{ site.tools_advanced }} section.
 
 ### Black histogram
 
