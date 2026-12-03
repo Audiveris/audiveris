@@ -166,46 +166,6 @@ public class AlignValues
         }
     }
 
-    /*
-     * <#-- File header -->
-     * <#assign totalLine = 100>
-     * <#assign line = totalLine - 4>
-     * <#assign lg = nameAndExt?length>
-     * <#assign left = (line - (2*lg)) /2>
-     * <#assign right = line - 1 - (left + (2*lg))>
-     * # ${""?left_pad(line,"-")} #
-     * # ${""?left_pad(line," ")} #
-     * # ${""?left_pad(left)}${nameAndExt?replace(""," ")}${""?left_pad(right)} #
-     * # ${""?left_pad(line," ")} #
-     * # ${""?left_pad(line,"-")} #
-     *
-     * <#-- Locale parameter? (the "_xy" suffix) -->
-     * <#assign radix = name>
-     * <#assign locale = "">
-     * <#assign nlg = name?length>
-     * <#if nlg gt 3 >
-     * <#assign c = name[nlg-3]>
-     * <#if c=='_'>
-     * <#assign radix = name[0..nlg-4]>
-     * <#assign locale = name[nlg-2..]>
-     * </#if>
-     * </#if>
-     * # This file gathers resources to be injected in the ${radix} class
-     * #
-     * <#if locale=="">
-     * # This is the generic (English) version
-     * <#else>
-     * <#-- NOTA: Feel free to augment the languages table! -->
-     * <#assign languages = {
-     * "de":"German",
-     * "en":"English",
-     * "fi":"Finnish",
-     * "fr":"French",
-     * "ro":"Romanian"
-     * }>
-     * # This is the "${locale}" (${languages[locale]!"???"}) version
-     * </#if>
-     */
     private static void insertHeader (String nameAndExt,
                                       String from,
                                       String to)
@@ -302,7 +262,7 @@ public class AlignValues
                 {
                     final String fileName = file.getFileName().toString();
 
-                    if (fileName.endsWith("_zh.properties")) {
+                    if (fileName.endsWith(".properties")) { // ============ TO BE MODIFIED
                         final Path path = file.toAbsolutePath().normalize();
                         System.out.println(path.toString());
 
@@ -310,7 +270,7 @@ public class AlignValues
                         final Path backup = Paths.get(path + ".bak");
                         Files.move(path, backup);
 
-                        if (true) {
+                        if (false) { // ============ TO BE MODIFIED
                             insertHeader(fileName, backup.toString(), path.toString());
                         } else {
                             final int col = getCol(backup.toString());

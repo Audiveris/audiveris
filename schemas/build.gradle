@@ -89,7 +89,9 @@
  29. :schemas:genSchemaDoc            (org.gradle.api.DefaultTask)
 */
 
-apply plugin: 'java'
+plugins {
+    id 'audiveris-commons'
+}
 
 evaluationDependsOn(':app')
 

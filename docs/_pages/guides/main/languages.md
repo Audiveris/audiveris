@@ -72,9 +72,16 @@ one line per language:
 - The checkbox in the middle indicates if the corresponding data file is installed locally
 - A gray code, with no checkbox and no full name, can be ignored
 
-To actually download a language, we simply check the related box.
-The corresponding data file is immediately downloaded to the local target folder
+### Installation
+To actually install a language, we simply check the related box.
+The corresponding data file is then downloaded on-the-fly to the local `tessdata` target folder
 and the checkbox is updated once the download is complete.
+
+### Removal
+{: .d-inline-block }
+new in 5.12
+{: .label .label-yellow}
+To remove a language, we un-check the related box, and the corresponding data file is immediately removed from the local `tessdata` folder.
 
 ### The local `tessdata` folder
 

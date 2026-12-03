@@ -13,11 +13,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-11-23</encoding-date>
+      <encoding-date>2026-12-03</encoding-date>
     </encoding>
-    <source>drum_notation_mscore.pdf</source>
+    <source>C:\cygwin64\tmp\xml-export-4980164068671237610\drum_notation_mscore.pdf</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">drum_notation_mscore.pdf</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\cygwin64\tmp\xml-export-4980164068671237610\drum_notation_mscore.pdf</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1</miscellaneous-field>
     </miscellaneous>
   </identification>
@@ -40,14 +40,14 @@
   </defaults>
   <credit page="1">
     <credit-type>lyricist</credit-type>
-    <credit-words default-x="164" default-y="1646" font-family="serif" font-size="15">Drum Kit</credit-words>
+    <credit-words default-x="164" default-y="1646" font-family="serif" font-size="16">Drum Kit</credit-words>
   </credit>
   <credit page="1">
-    <credit-words default-x="524" default-y="1634" font-family="serif" font-size="22">Audiveris Test</credit-words>
+    <credit-words default-x="524" default-y="1634" font-family="serif" font-size="25">Audiveris Test</credit-words>
   </credit>
   <credit page="1">
     <credit-type>composer</credit-type>
-    <credit-words default-x="1146" default-y="1571" font-family="serif" font-size="10">uqs</credit-words>
+    <credit-words default-x="1146" default-y="1571" font-family="serif" font-size="12">uqs</credit-words>
   </credit>
   <part-list>
     <score-part id="P1">

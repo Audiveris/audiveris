@@ -52,12 +52,12 @@ However, in some cases (exercise books, anthologies, hymnals), multiple pieces s
 without any visual indentation between them.
 In these situations, the automatic detection cannot identify the movement boundaries.
 
-You can manually mark any system as a movement start.
+We can manually mark any system as a movement start.
 Point at the desired system, and via the right-click {{ site.popup_system }} menu
 select "_Mark as movement start_".
 
 If the system is already marked as a movement start, the menu will show
-"_Unmark as movement start_" instead, allowing you to remove the boundary.
+"_Unmark as movement start_" instead, allowing us to remove the boundary.
 
 After toggling, pages and scores are automatically rebuilt.
 The book export will then produce separate MusicXML files for each movement.

@@ -36,7 +36,7 @@ It can be adjusted in the range [1:8 to 32:1] by several means:
   - Key `Ctrl+ 0` (as well as `Ctrl+Shift 0`) to reset zoom.
 * By using a rectangular "lasso" while holding both keys `Ctrl+Shift` pressed.
 When releasing the mouse, the zoom will be adjusted so that both rectangle sides become fully visible.
-* By using the predefined buttons ![](../../assets/images/zoom1.png)and ![](../../assets/images/zoom2.png),
+* By using the predefined buttons ![](../../assets/images/view_fit_width.png) and ![](../../assets/images/view_fit_height.png),
 we can fit to the sheet's width or height, respectively.
 
 When zooming in or out, the display remains focused on its current selection, if any.

@@ -105,7 +105,9 @@ Installer:
 ### Installation
 
 In a terminal window, enter this command:
-> winget install Audiveris
+```
+winget install Audiveris
+```
 
 which gives (after being prompted for confirmation by the User Account Control):
 ```
@@ -140,7 +142,9 @@ Again, since the application is installed by WinGet, it will not generate any al
 ### Uninstallation
 
 In a terminal window, enter this command:
-> winget uninstall Audiveris
+```
+winget uninstall Audiveris
+```
 
 This will give (after being prompted for confirmation by the User Account Control):
 ```
@@ -283,10 +287,12 @@ $ sudo apt install /path/to/Audiveris-<version>-ubuntu<osversion>-x86_64.deb
 ```
 
 This installs the application in the target folder:
-> /opt/audiveris/
+```
+/opt/audiveris/
+```
 
 Which is organized as follows:
-<pre>
+```
 /opt/audiveris
  ├── bin
  │   └── Audiveris
@@ -294,7 +300,7 @@ Which is organized as follows:
  │   └── ...
  └── share
      └── ...
-</pre>
+```
 
 ### Running
 

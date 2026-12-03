@@ -100,12 +100,29 @@ of the [DIVIO] Documentation System, around four different functions:
 
 ## Handbook navigation
 
-- The left column of the display is an interactive table of content.
-- The very first line of every page offers a "Search Audiveris Pages" field.
+### Page layout
+
+<table align="center" border="1">
+  <!--<tr><th>Left column</th><th align="center">Body</th></tr> -->
+  <tr>
+    <td rowspan="4">Interactive<br><strong>Table<br>of<br>Content</strong></td>
+    <td><strong>Search Audiveris Pages</strong> field</td>
+  </tr>
+  <tr><td>Clickable <strong>hierarchy</strong> path</td></tr>
+  <tr>
+    <td>Text<br> of<br> the<br> page</td>    
+  </tr>
+  <tr><td><strong>Back to top</strong> field</td></tr>
+</table>
+
+### Navigation
+- The left column of the page is an interactive **table of content**.
+- The very first line of every page offers a "**Search Audiveris Pages**" field.
 We can simply type a word or two there to get pointers to the relevant locations.
-For example, typing "5.10" will list all the documentation sections impacted by the 5.10 release.
-- The next line presents a clickable path to the page at hand within the handbook hierarchy.
-- At the very end of every page, there is a "Back to top" link, pointing to the top of the page.
+- The next line presents a **clickable path**, with every level from the root to the page at hand within the handbook hierarchy
+-- (Except on this page! Simply because it is located at the very root of the hierarchy)
+- Then the body of the page can span on several screen heights
+- At the very end of every page, there is a "**Back to top**" link, pointing back to the top of the page.
 
 [AGPL]:     https://en.wikipedia.org/wiki/GNU_Affero_General_Public_License
 [DIVIO]:    https://docs.divio.com/documentation-system/

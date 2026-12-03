@@ -21,6 +21,18 @@ Table of contents
 {:toc}
 ---
 
+## 5.12
+(XXX 2026)
+
+- User interface
+  - FlatLaf
+  - I18N + localization
+- Engine
+- Project
+- Documentation  
+  - French handbook
+- Java
+
 ## 5.11
 (July 2026)
 

@@ -374,10 +374,21 @@ jar {
     }
 }
 
-test {
+tasks.test {
     // Test classes not meant for Junit
-    exclude '**/org/audiveris/omr/jaxb/basic/**'
-    exclude '**/org/audiveris/omr/jaxb/facade/**'
+    exclude('**/org/audiveris/omr/jaxb/basic/**')
+    exclude('**/org/audiveris/omr/jaxb/facade/**')
+    
+    // Regression options are: no_test, test, test_update
+    if (project.hasProperty('regression')) {
+        if (project.getProperty("regression") == "no_test") {
+            // Exclusion of the regression test
+            exclude("**/*XmlExportRegressionTest*")
+        } else if (project.getProperty("regression") == "test_update") {
+            // Set proper environment
+            environment("AUDIVERIS_UPDATE_BASELINE", "true")
+        }
+    } 
 }
 
 // Retrieve hash of the latest commit from Git

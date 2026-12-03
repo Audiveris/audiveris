@@ -51,7 +51,7 @@ public class SheetScaling
     private static final Translator ct = new Translator();
 
     // JGoodies columns specification:     Topic      SelBox     Item             Value
-    private static final String colSpec = "10dlu,1dlu,10dlu,1dlu,100dlu,1dlu,right:15dlu";
+    private static final String colSpec = "10dlu,1dlu,10dlu,1dlu,100dlu,1dlu,right:20dlu";
 
     //~ Instance fields ----------------------------------------------------------------------------
 

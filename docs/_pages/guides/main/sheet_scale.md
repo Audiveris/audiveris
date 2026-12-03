@@ -79,7 +79,7 @@ Initially, all rows appear in gray, and the data values, if any, are displayed o
 
 ### Upfront beam specification
 
-A different approach is to provide upfront the OMR engine with a beam thickness specification.
+A different approach is to provide upfront the OMR engine with a beam thickness *specification*.
 
 #### Interactive mode
 We can do this using the {{ site.book_parameters }} pull-down menu:
