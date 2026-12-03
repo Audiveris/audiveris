@@ -6,10 +6,10 @@ on:
   workflow_dispatch:
     inputs:
       regression:
-      description: 'Exclude regression tests?'
-      required: true
-      type: 'boolean'
-      default: false
+        description: 'Exclude regression tests?'
+        required: true
+        type: 'boolean'
+        default: false
 
 permissions:
   contents: read
