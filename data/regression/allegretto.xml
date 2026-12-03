@@ -14,11 +14,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-11-18</encoding-date>
+      <encoding-date>2026-12-03</encoding-date>
     </encoding>
-    <source>C:\Users\herve\AppData\Local\Temp\xml-export-11438124297497930109\allegretto.png</source>
+    <source>C:\cygwin64\tmp\xml-export-14242697990307891710\allegretto.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">C:\Users\herve\AppData\Local\Temp\xml-export-11438124297497930109\allegretto.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\cygwin64\tmp\xml-export-14242697990307891710\allegretto.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1 2 3</miscellaneous-field>
     </miscellaneous>
   </identification>

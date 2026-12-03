@@ -6,10 +6,14 @@ on:
   workflow_dispatch:
     inputs:
       regression:
-        description: 'Exclude regression tests?'
+        description: 'Regression test'
         required: true
-        type: 'boolean'
-        default: false
+        type: choice
+        default: no_test
+        options:
+          - no_test
+          - test
+          - test_update
 
 permissions:
   contents: read
@@ -18,7 +22,6 @@ jobs:
   build-and-test:
     runs-on: ubuntu-latest
     env:
-      # TESSDATA_PREFIX: /home/runner/work/audiveris/audiveris/tessdata
       TESSDATA_PREFIX: /home/runner/.config/AudiverisLtd/audiveris/tessdata
     steps:
       - name: Checkout code
@@ -28,7 +31,7 @@ jobs:
         shell: bash
         id: all
         run: |
-          # Expose every 'key = value' of gradle.properties as a step output
+          # Expose every 'key = value' of gradle.properties as a steps output
           grep -E '^[[:space:]]*[A-Za-z0-9_.]+[[:space:]]*=' gradle.properties \
             | sed -E 's/^[[:space:]]*([A-Za-z0-9_.]+)[[:space:]]*=[[:space:]]*(.*[^[:space:]])?[[:space:]]*$/\1=\2/' \
             >> "$GITHUB_OUTPUT"
@@ -61,14 +64,18 @@ jobs:
 
       - name: Build Audiveris
         run: ./gradlew build -x test
-
-      # DEBUG. TO BE REMOVED ASAP
-      - name: Print out regression input
+          
+      - name: Print out regression input (DEBUG)
         run: |
-          echo "excludeRegression=${{ inputs.regression }}"
+          echo "regression=${{ inputs.regression }}"
+
+      - name: Update regression baseline?
+        if: ${{ inputs.regression }}=='test_update'
+        run: |
+          echo "AUDIVERIS_UPDATE_BASELINE=true" >> $GITHUB_ENV
 
       - name: Unit-Test Audiveris
-        run: ./gradlew test -PexcludeRegression=${{ inputs.regression }}
+        run: ./gradlew test -Pregression=${{ inputs.regression }}
 
       - name: Upload test reports and regression artifacts
         if: failure()
