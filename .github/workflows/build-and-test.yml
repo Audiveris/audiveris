@@ -3,7 +3,14 @@ name: Build & Test Audiveris
 # Execute this workflow on every push
 on:
   - push
-  - workflow_dispatch
+  - workflow_dispatch:
+      inputs:
+        regression:
+          description: 'Exclude regression tests?'
+          required: true
+          default: false
+          type: boolean
+        
 
 permissions:
   contents: read
@@ -56,8 +63,13 @@ jobs:
       - name: Build Audiveris
         run: ./gradlew build -x test
 
+      # DEBUG. TO BE REMOVED ASAP
+      - name: Print out regression input
+        run: |
+          echo "excludeRegression=${{ inputs.regression }}"
+
       - name: Unit-Test Audiveris
-        run: ./gradlew test
+        run: ./gradlew test -PexcludeRegression=${{ inputs.regression }}
 
       - name: Upload test reports and regression artifacts
         if: failure()

@@ -18,7 +18,6 @@ import org.codehaus.mojo.jaxb2.schemageneration.postprocessing.schemaenhancement
 import org.codehaus.mojo.jaxb2.shared.FileSystemUtilities;
 import org.codehaus.mojo.jaxb2.shared.Validate;
 import org.codehaus.plexus.util.FileUtils;
-import org.codehaus.plexus.util.IOUtil;
 import org.codehaus.plexus.util.StringUtils;
 import org.w3c.dom.Document;
 import org.w3c.dom.NamedNodeMap;
@@ -29,7 +28,6 @@ import org.xml.sax.InputSource;
 import java.io.BufferedWriter;
 import java.io.File;
 import java.io.FileFilter;
-import java.io.FileNotFoundException;
 import java.io.FileOutputStream;
 import java.io.FileReader;
 import java.io.IOException;
@@ -608,35 +606,25 @@ public class MyXsdGeneratorHelper
      */
     private static Document parseXmlToDocument (final File xmlFile)
     {
-        Document result = null;
-        Reader reader = null;
-        try {
-            reader = new FileReader(xmlFile);
-            result = parseXmlStream(reader);
-        } catch (FileNotFoundException e) {
+        try (Reader reader = new FileReader(xmlFile)) {
+            return parseXmlStream(reader);
+        } catch (Exception e) {
             // This should never happen...
-        } finally {
-            IOUtil.close(reader);
+            return null;
         }
-
-        return result;
     }
 
     private static void savePrettyPrintedDocument (final Document toSave,
                                                    final File targetFile,
                                                    final String charsetName)
     {
-        Writer out = null;
-        try {
-            out = new BufferedWriter(
-                    new OutputStreamWriter(new FileOutputStream(targetFile), charsetName));
+        try (Writer out = new BufferedWriter(
+                new OutputStreamWriter(new FileOutputStream(targetFile), charsetName))) {
             out.write(getHumanReadableXml(toSave.getFirstChild()));
         } catch (IOException e) {
             throw new IllegalStateException(
                     "Could not write to file [" + targetFile.getAbsolutePath() + "]",
                     e);
-        } finally {
-            IOUtil.close(out);
         }
     }
 

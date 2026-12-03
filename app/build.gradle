@@ -374,10 +374,15 @@ jar {
     }
 }
 
-test {
+tasks.test {
     // Test classes not meant for Junit
-    exclude '**/org/audiveris/omr/jaxb/basic/**'
-    exclude '**/org/audiveris/omr/jaxb/facade/**'
+    exclude('**/org/audiveris/omr/jaxb/basic/**')
+    exclude('**/org/audiveris/omr/jaxb/facade/**')
+    
+    // Conditional exclusion of the regression test
+    if (project.hasProperty('excludeRegression') && project.getProperty("excludeRegression") == "true") {        
+        exclude("**/*XmlExportRegressionTest*")
+    }
 }
 
 // Retrieve hash of the latest commit from Git
