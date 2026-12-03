@@ -135,6 +135,14 @@ classifiers (Page and/or Patch).
 
 (needs `ANNOTATIONS` topic)
 
+## Upgrade book
+
+Upgrade the internal data of all book sheets, when the book file was written by an older
+version of Audiveris.
+
+This item is enabled only when some sheets of the book still need to be upgraded.
+See also the `-upgrade` option of the [command line interface](../../guides/advanced/cli.md).
+
 ## Save book
 
 Save the collection of all book sheets with the current state of transcription.

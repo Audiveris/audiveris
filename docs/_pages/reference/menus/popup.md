@@ -91,6 +91,10 @@ See the section on part [Manual mapping](../../guides/specific/logical_parts.md#
 ## System #n
 If the current system is not the last one in sheet, this allows to **Merge with system below**.
 
+It also allows to **Mark as movement start** this system,
+or to **Unmark as movement start** if it is already marked.  
+See the section on [Movement start](../../guides/ui/ui_tools/system.md#movement-start).
+
 ## Page #n
 Allows to **Reprocess rhythm**, that is to force re-computation of rhythm data for the whole page.
 
