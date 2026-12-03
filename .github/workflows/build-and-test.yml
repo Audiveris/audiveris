@@ -4,13 +4,12 @@ name: Build & Test Audiveris
 on:
   - push
   - workflow_dispatch
-
-inputs:
-  regression:
-    description: 'Exclude regression tests?'
-    required: true
-    type: 'boolean'
-    default: false
+  inputs:
+    regression:
+      description: 'Exclude regression tests?'
+      required: true
+      type: 'boolean'
+      default: false
 
 permissions:
   contents: read
