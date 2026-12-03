@@ -61,6 +61,7 @@ public class AlignValues
         languages.put("fr", "French");
         languages.put("ro", "Romanian");
         languages.put("zh", "Simplified Chinese");
+        languages.put("zh_TW", "Traditional Chinese");
     }
 
     //~ Static Methods -----------------------------------------------------------------------------
@@ -233,13 +234,17 @@ public class AlignValues
             fout.write("# " + dashes + " #\n");
             fout.newLine();
 
-            // Locale parameter? (the "_xy" suffix)
+            // Locale parameter? (the "_xy" or "_xy_ZW" suffix)
             final int dot = nameAndExt.indexOf('.');
             final String name = nameAndExt.substring(0, dot);
             String radix = name;
             String locale = "";
             final int nlg = name.length();
-            if (nlg > 3) {
+            if (nlg > 6 && name.charAt(nlg - 6) == '_' && name.charAt(nlg - 3) == '_'
+                    && Character.isUpperCase(name.charAt(nlg - 2))) {
+                radix = name.substring(0, nlg - 6);
+                locale = name.substring(nlg - 5);
+            } else if (nlg > 3) {
                 final char c = name.charAt(nlg - 3);
                 if (c == '_') {
                     radix = name.substring(0, nlg - 3);
