@@ -17,7 +17,7 @@ Table of contents
 ## Syntax
 
 Any argument beginning with the `@` character is considered as the name of a text file
-to be immediately expended _in situ_ (the text file is assumed to contain one argument per line).
+to be immediately expanded _in situ_ (the text file is assumed to contain one argument per line).
 
 CLI syntax is displayed as follows when the `-help` argument is present:
 

@@ -81,7 +81,6 @@ This defines the specification of dominant languages for OCR'd text
 
 ### Binarization
 
-NOTA: This topic does not appear unless the **Specific items** advanced topic has been selected. See the [Preferences advanced_topics](preferences#advanced-options) dialog.
 
 
 We can select the kind of filter (`global` or `adaptive`) which gives the best results for the sheet

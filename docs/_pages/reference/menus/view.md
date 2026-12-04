@@ -4,7 +4,7 @@ title: View menu
 parent: Menus
 nav_order: 5
 ---
- View menu
+# View menu
 {: .no_toc }
 
 ![](../../assets/images/view_menu.png)
@@ -16,11 +16,11 @@ Table of contents
 {:toc}
 ---
 
-## Width fit
+## Fit to width
 
 Zoom image to window width.
 
-## Height fit
+## Fit to height
 
 Zoom image to window height.
 

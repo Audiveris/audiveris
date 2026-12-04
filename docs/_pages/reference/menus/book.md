@@ -54,7 +54,7 @@ Reset all sheets of a book to the initial state, as if it were just loaded as a 
 
 ## Reset book to binary
 
-Same as `Reset book to bray` above, except that the initial processing of the images
+Same as `Reset book to gray` above, except that the initial processing of the images
 from gray-scale to B&W image is kept.
 
 ## Transcribe book
@@ -134,6 +134,14 @@ These annotations are meant to populate a dataset for training the coming Audive
 classifiers (Page and/or Patch).
 
 (needs `ANNOTATIONS` topic)
+
+## Upgrade book
+
+Upgrade the internal data of all book sheets, when the book file was written by an older
+version of Audiveris.
+
+This item is enabled only when some sheets of the book still need to be upgraded.
+See also the `-upgrade` option of the [command line interface](../../guides/advanced/cli.md).
 
 ## Save book
 
