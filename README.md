@@ -1,5 +1,5 @@
 # WARNING
-### Beware of sites [audiveris.com](https://audiveris.com/) and [audiveris.net](https://audiveris.net/)!
+### Beware of sites `audiveris.com` and `audiveris.net`!
 
 ```diff
 - The sites https://audiveris.com https://audiveris.net  (note the `.com` and `.net` extensions)
@@ -14,7 +14,17 @@
 - These twin sites are aesthetically pleasing and look like advertisement for the Audiveris software.
 - However, users report that links redirect to pages dedicated to cryptocurrencies, sports betting, etc.
 - They have all the hallmarks of phishing sites…
+- Worse, their download buttons and "install" commands run hidden scripts
+-  that can install malware and steal data.
 ```
+
+**Never download a file or copy a command from these sites.**  
+Audiveris is distributed only from this GitHub repository (see [Stable releases](#stable-releases) below)
+and through the `winget`, `scoop` and Flathub packages built from it.  
+If you have already run a command or an installer taken from one of these sites,
+consider your computer compromised: run a malware scanner and change the passwords used on it.  
+User reports are gathered in issues [#934](https://github.com/Audiveris/audiveris/issues/934)
+and [#955](https://github.com/Audiveris/audiveris/issues/955).
 
 ![](https://github.com/Audiveris/docs/blob/master/images/SplashLogo.png)
 Logo crafted by [Katka](https://www.facebook.com/katkastreetart/)
