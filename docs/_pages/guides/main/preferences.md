@@ -90,6 +90,7 @@ As of this writing, the available locales are: [^locales]
 | **fr** | French  | Completed in 5.12 |
 | **ro** | Romanian | New in 5.12 |
 | **zh** | Simplified Chinese | New in 5.12 |
+| **zh_TW** | Traditional Chinese | New in 5.12 |
 
 The new locale is applied at the next restart.
 
