@@ -605,3 +605,17 @@ tasks.register('printTemplates', JavaExec) {
         args(cmdLineArgs.split())
     }
 }
+
+// Utility task to report on the translations of the .properties files (it never fails the build)
+// Example: gradle checkTranslations -PcmdLineArgs="--locales=fr,zh --details"
+tasks.register('checkTranslations', JavaExec) {
+    description = "Reports translation coverage and errors of the .properties files"
+    dependsOn('classes')
+    mainClass = "org.audiveris.omr.misc.CheckTranslations"
+    classpath = sourceSets.main.runtimeClasspath
+    workingDir = projectDir
+
+    if (project.hasProperty("cmdLineArgs")) {
+        args(cmdLineArgs.split())
+    }
+}
