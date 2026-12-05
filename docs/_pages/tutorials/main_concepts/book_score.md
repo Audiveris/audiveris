@@ -90,4 +90,4 @@ When the automatic indentation detection cannot identify these boundaries, we ca
 mark any system as a movement start via the right-click
 [System context menu](../../guides/ui/ui_tools/system.md#movement-start).
 
-[^indented]: This indentation default behavior can be modified. See the [Book Parameters processing](../../guides/main/book_parameters.md#processing) dialog.
+[^indented]: This indentation default behavior can be modified. See the [Book Parameters processing](../../../guides/main/book_parameters#processing) dialog.

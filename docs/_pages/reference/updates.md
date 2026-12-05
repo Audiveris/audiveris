@@ -25,13 +25,22 @@ Table of contents
 (XXX 2026)
 
 - User interface
-  - FlatLaf
-  - I18N + localization
+  - FlatLaf (from SilverGreen93)
+  - I18N + L10N
 - Engine
 - Project
 - Documentation  
   - French handbook
 - Java
+
+- Contributors I18N/L10N
+  - de drohdekage
+  - en me
+  - fi jukkakahkonen
+  - fr Sylvain Kuntzmann & Jean-Louis Waltener
+  - ro SilverGreen93 (Mihai Vasiliu)
+  - zh tangrong486
+  - zh_TW Lucas0623z (Yuexuan Zhang)
 
 ## 5.11
 (July 2026)

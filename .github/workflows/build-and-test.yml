@@ -70,7 +70,7 @@ jobs:
           echo "regression=${{ inputs.regression }}"
 
       - name: Update regression baseline?
-        if: ${{ inputs.regression }}=='test_update'
+        if: inputs.regression =='test_update'
         run: |
           echo "AUDIVERIS_UPDATE_BASELINE=true" >> $GITHUB_ENV
 
