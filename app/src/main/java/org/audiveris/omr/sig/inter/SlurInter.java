@@ -160,23 +160,23 @@ public class SlurInter
 
     /** Predicate for an orphan slur at the beginning of its system/part. */
     public static final Predicate<SlurInter> isBeginningOrphan = (slur) -> {
-        if ((slur.getHead(LEFT) == null) && (slur.getExtension(LEFT) == null)) {
-            // Check we are in first measure
-            Point2D end = slur.getCurve().getP1();
-            SystemInfo system = slur.getSig().getSystem();
-            MeasureStack stack = system.getStackAt(end);
-            if (stack == system.getFirstStack()) {
-                // Check slur ends in first measure half (excluding header area)
-                Staff staff1 = system.getClosestStaff(end);
-                Measure measure = stack.getMeasureAt(staff1);
-                int middle = (staff1.getHeaderStop() + measure.getAbscissa(LEFT, staff1) + measure
-                        .getWidth()) / 2;
-                if (end.getX() < middle) {
-                    return true;
-                }
-            }
-        }
-        return false;
+        return (slur.getHead(LEFT) == null)
+                && (slur.getExtension(LEFT) == null)
+                && isAtBeginning(slur);
+    };
+
+    /**
+     * Predicate for a slur connected, on its LEFT side, to a head located at the very
+     * beginning of its system/part.
+     * <p>
+     * Such a slur is a candidate to be the continuation, in this system, of an orphan slur
+     * which ends at the right side of the preceding system. The head on its LEFT side is the
+     * note where the slur, broken by the system break, resumes its course.
+     */
+    public static final Predicate<SlurInter> isBeginningLinked = (slur) -> {
+        return (slur.getHead(LEFT) != null)
+                && (slur.getExtension(LEFT) == null)
+                && isAtBeginning(slur);
     };
 
     /** Predicate for an extended slur at the end of its system/part. */
@@ -306,6 +306,9 @@ public class SlurInter
     /**
      * Check whether two slurs to-be-connected between two systems in sequence are
      * roughly compatible with each other. (same staff index, and similar pitch positions).
+     * <p>
+     * When this slur is connected, on its LEFT side, to a head of its own system, it resumes
+     * the course of the previous slur, so the previous slur must be a well-shaped orphan.
      *
      * @param prevSlur the previous slur
      * @return true if found compatible
@@ -340,6 +343,17 @@ public class SlurInter
                     thisStaff.getId());
 
             return false;
+        }
+
+        if (getHead(LEFT) != null) {
+            // This slur resumes its course on a head of its own system, so the previous
+            // slur must be a well-shaped orphan rather than a mere slur fragment
+            if (!prevSlur.isManual()
+                    && (prevSlur.getGrade() < constants.minLoneOrphanGrade.getValue())) {
+                logger.debug("{} too weak to connect to {}", prevSlur, this);
+
+                return false;
+            }
         }
 
         // Retrieve prev position, using the right point of the prev slur
@@ -424,6 +438,11 @@ public class SlurInter
     /**
      * Check whether the cross-system slur connection is a tie.
      * <p>
+     * A tie connects two neighboring notes, nothing played in between. When the current slur is
+     * connected, on its LEFT side, to a head of its own system, this head is the note where the
+     * slur, broken by the system break, resumes its course: if other notes are played before its
+     * RIGHT head, the slur pair is a plain slur rather than a tie.
+     * <p>
      * This method assumes that 'this' and 'prevSlur' belong to the same logical part but in two
      * systems in sequence:
      * <ul>
@@ -437,10 +456,15 @@ public class SlurInter
     {
         final HeadInter h1 = prevSlur.getHead(LEFT);
         final HeadInter h2 = this.getHead(RIGHT);
+        final HeadInter h3 = getHead(LEFT);
         final boolean result;
 
         if (!areTieCompatible(h1, h2)) {
             result = false;
+        } else if (h3 != null) {
+            // The slur resumes, on this head, its course started in the previous system
+            result = (h1.getStaff().getIndexInPart() == h3.getStaff().getIndexInPart())
+                    && isSpaceClear(h3, h2, sig.inters(HeadChordInter.class));
         } else {
             // Check staff continuity (we are within the same logical part)
             Staff s1 = h1.getStaff();
@@ -1148,6 +1172,36 @@ public class SlurInter
                 slur.remove();
             }
         }
+    }
+
+    //---------------//
+    // isAtBeginning //
+    //---------------//
+    /**
+     * Check whether the LEFT end of the provided slur lies in the first half of the first
+     * measure of its system/part, header area excluded.
+     *
+     * @param slur the slur to check
+     * @return true if the slur starts at the very beginning of its system
+     */
+    private static boolean isAtBeginning (SlurInter slur)
+    {
+        // Check we are in first measure
+        Point2D end = slur.getCurve().getP1();
+        SystemInfo system = slur.getSig().getSystem();
+        MeasureStack stack = system.getStackAt(end);
+
+        if (stack == system.getFirstStack()) {
+            // Check slur left end is in first measure half (header area excluded)
+            Staff staff1 = system.getClosestStaff(end);
+            Measure measure = stack.getMeasureAt(staff1);
+            int middle = (staff1.getHeaderStop() + measure.getAbscissa(LEFT, staff1) + measure
+                    .getWidth()) / 2;
+
+            return end.getX() < middle;
+        }
+
+        return false;
     }
 
     //~ Inner Classes ------------------------------------------------------------------------------
