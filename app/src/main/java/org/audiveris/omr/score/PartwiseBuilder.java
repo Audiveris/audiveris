@@ -1808,6 +1808,13 @@ public class PartwiseBuilder
                 return;
             }
 
+            if (keySignature.getFifths() == null) {
+                // A key cancellation has no fifths value yet, nothing to export
+                logger.debug("No fifths value for {}", keySignature);
+
+                return;
+            }
+
             final Key key = factory.createKey();
             key.setFifths(new BigInteger("" + keySignature.getFifths()));
 

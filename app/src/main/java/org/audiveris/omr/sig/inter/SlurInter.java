@@ -469,7 +469,11 @@ public class SlurInter
             // Check staff continuity (we are within the same logical part)
             Staff s1 = h1.getStaff();
             Staff s2 = h2.getStaff();
-            result = s1.getIndexInPart() == s2.getIndexInPart();
+
+            // Plus, each side of the broken slur must play nothing but its own head
+            result = (s1.getIndexInPart() == s2.getIndexInPart())
+                    && prevSlur.isSoloEnd(h1, RIGHT)
+                    && isSoloEnd(h2, LEFT);
         }
 
         prevSlur.setTie(result);
@@ -478,6 +482,64 @@ public class SlurInter
         if (isVip() || prevSlur.isVip()) {
             logger.info("VIP {} connection {} -> {}", result ? "Tie" : "Slur", prevSlur, this);
         }
+    }
+
+    //------------//
+    // isSoloEnd //
+    //------------//
+    /**
+     * Report whether this slur, whose course is broken by a system break, plays no other note
+     * than the provided head.
+     * <p>
+     * This is meant to allow a tie: a tie connects two neighboring notes, nothing played in
+     * between, so each half of a tie broken by a system break must contain a single note.
+     * Otherwise, the broken slur is a plain slur which covers several notes.
+     *
+     * @param head      the head connected to this slur
+     * @param breakSide the orphan side of this slur, towards the system break
+     * @return true if no other head chord is played within this slur span
+     */
+    private boolean isSoloEnd (HeadInter head,
+                               HorizontalSide breakSide)
+    {
+        final Rectangle bounds = getBounds();
+
+        if (bounds == null) {
+            return false;
+        }
+
+        final AbstractChordInter headChord = head.getChord();
+        final double xHead = head.getCenter().getX();
+        final Part part = head.getPart();
+        final Staff staff = head.getStaff();
+
+        for (Inter inter : sig.getSystem().getSig().inters(HeadChordInter.class)) {
+            final AbstractChordInter chord = (AbstractChordInter) inter;
+
+            // Ignore the head itself, plus its mirror if any
+            if ((chord == headChord)
+                    || ((head.getMirror() != null)
+                        && (chord == head.getMirror().getEnsemble()))) {
+                continue;
+            }
+
+            // Only check the same logical part, on the same staff
+            if ((chord.getPart() != part) || (chord.getStaff() != staff)) {
+                continue;
+            }
+
+            final double xChord = chord.getCenter().getX();
+
+            if (breakSide == RIGHT) {
+                if ((xChord > xHead) && (xChord <= (bounds.x + bounds.width))) {
+                    return false;
+                }
+            } else if ((xChord < xHead) && (xChord >= bounds.x)) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     //---------------//

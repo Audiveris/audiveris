@@ -135,7 +135,7 @@ public class SlurLinker
 
         // Check if slur is rather horizontal
         if (abs(LineUtil.getSlope(curve.getP1(), curve.getP2())) > params.maxOrphanSlope) {
-            logger.debug("{} too sloped orphan", slur);
+            logger.debug("{} {} too sloped orphan", slur, side);
 
             return false;
         }
@@ -146,13 +146,13 @@ public class SlurLinker
         Staff staff = system.getClosestStaff(slurEnd);
 
         if (staff == null) {
-            logger.debug("{} orphan side outside staff areas", slur);
+            logger.debug("{} {} orphan side outside staff areas", slur, side);
 
             return false;
         }
 
         if (staff.isTablature()) {
-            logger.debug("{} orphan side in tablature", slur);
+            logger.debug("{} {} orphan side in tablature", slur, side);
 
             return false;
         }
@@ -166,7 +166,7 @@ public class SlurLinker
         Measure endMeasure = part.getMeasureAt(new Point2D.Double(xIn, slurEnd.getY()), staff);
 
         if (endMeasure != sideMeasure) {
-            logger.debug("{} orphan side not in part side measure", slur);
+            logger.debug("{} {} orphan side not in part side measure", slur, side);
 
             return false;
         }
@@ -175,7 +175,7 @@ public class SlurLinker
         int staffEnd = (side == LEFT) ? staff.getHeaderStop() : staff.getAbscissa(side);
 
         if (abs(slurEnd.getX() - staffEnd) > params.maxOrphanDx) {
-            logger.debug("{} too far orphan", slur);
+            logger.debug("{} {} too far orphan", slur, side);
 
             return false;
         }

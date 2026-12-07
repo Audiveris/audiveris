@@ -180,7 +180,8 @@ public class SlursBuilder
                 }
 
                 if (slur.getModel() != null) {
-                    if ((newSideModel.ccw() * slur.getModel().ccw()) < 0) {
+                    if ((newSideModel.ccw() * slur.getModel().ccw()) < 0
+                            && !isMostlyStraight(slur, newSideModel)) {
                         return null;
                     }
                 }
@@ -206,6 +207,66 @@ public class SlursBuilder
 
             return null;
         }
+    }
+
+    //------------------//
+    // scansBeyondPivot //
+    //------------------//
+    /**
+     * A long slur crosses many items (stems, bar lines...) whose erasure leaves junction points
+     * along its path, so a pivot scan alone is not enough to follow the slur ink.
+     *
+     * @param curve the slur to be extended
+     * @return true, to also look for a gap beyond a pivot point
+     */
+    @Override
+    protected boolean scansBeyondPivot (Curve curve)
+    {
+        return curve.getBounds().width >= params.minGappedSlurWidth;
+    }
+
+    //------------------//
+    // isMostlyStraight //
+    //------------------//
+    /**
+     * Report whether the side model of a slur is so flat that the direction of its curvature has
+     * no meaning.
+     * <p>
+     * A long slur often contains a rather straight portion, typically where it runs along, or
+     * crosses, a staff line. The osculating circle, computed on the side window of such a
+     * portion, may then turn either CW or CCW, which must not forbid the extension. So we check
+     * the actual bend of this side window, from its chord to its arc.
+     *
+     * @param slur          the slur being extended
+     * @param straightModel side model computed on slur points plus extension arc points
+     * @return true if the side window is nearly straight
+     */
+    private boolean isMostlyStraight (SlurInfo slur,
+                                      Model straightModel)
+    {
+        // This relaxation is reserved for long slurs
+        final List<Point> points = slur.getPoints();
+        final int width = Math.abs(points.get(points.size() - 1).x - points.get(0).x);
+
+        if (width < params.minStraightSlurWidth) {
+            return false;
+        }
+
+        if (!(straightModel instanceof CircleModel circleModel)) {
+            return true; // A line model has no curvature direction
+        }
+
+        final Circle circle = circleModel.getCircle();
+        final double radius = circle.getRadius();
+
+        if (Double.isInfinite(radius)) {
+            return true;
+        }
+
+        // Sagitta, that is the distance from the chord to the middle of the arc
+        final double sagitta = radius * (1 - Math.cos(circle.getArcAngle() / 2));
+
+        return sagitta <= params.maxStraightSagitta;
     }
 
     //------------//
@@ -1204,6 +1265,18 @@ public class SlursBuilder
                 0.45,
                 "Maximum circle distance for extension arc");
 
+        private final Scale.Fraction minGappedSlurWidth = new Scale.Fraction(
+                8,
+                "Minimum slur width to scan for a gap beyond a pivot point");
+
+        private final Scale.Fraction minStraightSlurWidth = new Scale.Fraction(
+                8,
+                "Minimum slur width for a flat side window to ignore curvature direction");
+
+        private final Scale.Fraction maxStraightSagitta = new Scale.Fraction(
+                0.25,
+                "Maximum bend of a side window, above which its curvature is meaningful");
+
         private final Scale.Fraction maxArcsDistance = new Scale.Fraction(
                 0.15,
                 "Maximum circle distance for intermediate arcs");
@@ -1311,6 +1384,12 @@ public class SlursBuilder
 
         final double maxExtDistance;
 
+        final double minGappedSlurWidth;
+
+        final double minStraightSlurWidth;
+
+        final double maxStraightSagitta;
+
         final double maxArcsDistance;
 
         final double minSeedCircleRadius;
@@ -1359,6 +1438,9 @@ public class SlursBuilder
             maxLongSlurDistance = scale.toPixelsDouble(constants.maxLongSlurDistance);
             minLongSlurWidth = scale.toPixels(constants.minLongSlurWidth);
             maxExtDistance = scale.toPixelsDouble(constants.maxExtDistance);
+            minGappedSlurWidth = scale.toPixelsDouble(constants.minGappedSlurWidth);
+            minStraightSlurWidth = scale.toPixelsDouble(constants.minStraightSlurWidth);
+            maxStraightSagitta = scale.toPixelsDouble(constants.maxStraightSagitta);
             maxArcsDistance = scale.toPixelsDouble(constants.maxArcsDistance);
             minSeedCircleRadius = scale.toPixelsDouble(constants.minSeedCircleRadius);
             minCircleRadius = scale.toPixelsDouble(constants.minCircleRadius);
