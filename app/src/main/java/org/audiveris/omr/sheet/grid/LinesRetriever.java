@@ -825,7 +825,7 @@ public class LinesRetriever
             }
         }
 
-        logger.info("Staff#{} {} end extended from {} to {}", staff.getId(), side, oldEnd, newEnd);
+        logger.info(ct.trans("staff.end.extended.from.to", staff.getId(), side, oldEnd, newEnd));
         staff.setAbscissa(side, newEnd);
     }
 
