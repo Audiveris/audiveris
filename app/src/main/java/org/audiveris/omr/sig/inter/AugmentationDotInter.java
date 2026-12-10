@@ -632,16 +632,12 @@ public class AugmentationDotInter
      * There is a very specific case for shared heads.
      * See some cases in Dichterliebe01 example.
      * <ul>
-     * <li>If head is located <b>on</b> staff line or ledger, use dot relative location.
-     * <li>If head is located <b>between</b> staff lines or ledgers:
-     * <ul>
      * <li>If {@link ProcessingSwitch#bothSharedHeadDots} is set, assign dot to <b>both</b> heads.
      * <li>If switch is not set, check chords durations:
      * <ul>
      * <li>If they are different, assign the dot <b>only</b> to the <b>longer</b>
      * (which means lower number of beams or flags).
      * <li>If they are identical, assign the dot to <b>both</b>.
-     * </ul>
      * </ul>
      * </ul>
      *
@@ -664,40 +660,18 @@ public class AugmentationDotInter
         if (h2 == null) {
             links.add(link);
         } else {
-            // Head on or between line(s)?
-            final int p = h1.getIntegerPitch();
+            final int bf1 = h1.getChord().getBeamsOrFlagsNumber();
+            final int bf2 = h2.getChord().getBeamsOrFlagsNumber();
 
-            if ((p % 2) == 0) {
-                // On line
-                final int yHead = h1.getCenter().y;
-                final int yAug = getCenter().y;
-                final int yCh1 = h1.getChord().getCenter().y;
-                final HeadInter head;
-
-                if (yAug < yHead) {
-                    // Link to upper
-                    head = (yCh1 < yHead) ? h1 : h2;
-                } else {
-                    // Link to lower
-                    head = (yCh1 > yHead) ? h1 : h2;
-                }
-
-                links.add(new Link(head, new AugmentationRelation(), true));
+            if ((bf1 == bf2) || system.getSheet().getStub().getProcessingSwitches().getValue(
+                    ProcessingSwitch.bothSharedHeadDots)) {
+                // Link to both
+                links.add(new Link(h1, new AugmentationRelation(), true));
+                links.add(new Link(h2, new AugmentationRelation(), true));
             } else {
-                // Between lines
-                final int bf1 = h1.getChord().getBeamsOrFlagsNumber();
-                final int bf2 = h2.getChord().getBeamsOrFlagsNumber();
-
-                if ((bf1 == bf2) || system.getSheet().getStub().getProcessingSwitches().getValue(
-                        ProcessingSwitch.bothSharedHeadDots)) {
-                    // Link to both
-                    links.add(new Link(h1, new AugmentationRelation(), true));
-                    links.add(new Link(h2, new AugmentationRelation(), true));
-                } else {
-                    // Link to longer
-                    HeadInter head = (bf1 < bf2) ? h1 : h2;
-                    links.add(new Link(head, new AugmentationRelation(), true));
-                }
+                // Link to longer
+                HeadInter head = (bf1 < bf2) ? h1 : h2;
+                links.add(new Link(head, new AugmentationRelation(), true));
             }
         }
 
