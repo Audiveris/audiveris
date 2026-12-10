@@ -1023,7 +1023,7 @@ public class SheetStub
 
                 logger.debug(ct.trans("loaded", sheetFile));
             } catch (IOException | JAXBException ex) {
-                logger.warn(ct.trans("error.in.loading.sheet.structure", ex.getMessage()), ex);
+                logger.warn(ct.trans("error.in.loading.sheet.structure", ex), ex);
                 logger.info(ct.trans("trying.to.restart.from.binary"));
                 resetToBinary();
             }

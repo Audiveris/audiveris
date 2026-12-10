@@ -203,7 +203,11 @@ public class Page
             final Rational[] durationArray = durations.toArray(Rational[]::new);
             final Rational divisor = Rational.gcd(durationArray);
             logger.info(
-                    ct.trans("durations.gcd", this, Arrays.deepToString(durationArray), divisor));
+                    ct.trans(
+                            "durations.gcd",
+                            this,
+                            Arrays.deepToString(durationArray), //
+                            divisor.toString()));
 
             return divisor.den;
         } catch (Exception ex) {
