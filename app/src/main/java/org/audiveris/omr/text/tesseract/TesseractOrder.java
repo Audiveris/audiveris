@@ -275,8 +275,8 @@ public class TesseractOrder
      * @param symbolMean the mean confidence of its symbols
      * @return the confidence to use
      */
-    private static double lstmConfidence (TextWord word,
-                                          double symbolMean)
+    static double lstmConfidence (TextWord word,
+                                  double symbolMean)
     {
         if (word.getValue().matches("[-_=.\u00b7\u2013\u2014\u2012]+")) {
             return symbolMean;
@@ -301,7 +301,7 @@ public class TesseractOrder
      *
      * @param line the line to process
      */
-    private static void dotLeadersToExtensions (TextLine line)
+    static void dotLeadersToExtensions (TextLine line)
     {
         for (TextWord word : line.getWords()) {
             final List<TextChar> chars = word.getChars();
@@ -344,7 +344,7 @@ public class TesseractOrder
      *
      * @param line the line to process
      */
-    private static void flatDotsToHyphens (TextLine line)
+    static void flatDotsToHyphens (TextLine line)
     {
         final double ratio = constants.lstmDashRatio.getValue();
 
@@ -496,7 +496,7 @@ public class TesseractOrder
      *
      * @param line the line to process
      */
-    private static void uniformFontSize (TextLine line)
+    static void uniformFontSize (TextLine line)
     {
         final List<Integer> sizes = new ArrayList<>();
 
