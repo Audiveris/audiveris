@@ -133,6 +133,107 @@ public class TupletsBuilder
         return chords;
     }
 
+    //-------------------//
+    // getEmbracedChords //
+    //-------------------//
+    /**
+     * Report the proper collection of chords that are embraced by the tuplet.
+     * <p>
+     * They are a run of consecutive chords, rests included, whose durations add up to the tuplet
+     * count (3 or 6) of one plain note value, and whose middle abscissa is close to the sign.
+     * A run may hold more chords than the count, where a value is split (two 16ths for an eighth),
+     * or fewer, where values are merged (a quarter for two eighths).
+     * When several runs qualify, the one centered closest to the sign is chosen.
+     * <p>
+     * A run fits the beam group it holds, and holds no rest lying on the staff half away from
+     * the sign, where the rests of another voice are. On a drum staff, it holds only the chords
+     * stemmed like the chord closest to the sign.
+     * <p>
+     * The sign stands beyond the ends of the run chords, and a run whose chords are not all
+     * beamed needs a bracket around the sign.
+     *
+     * @param tuplet     underlying tuplet sign
+     * @param candidates the chords candidates, ordered by euclidean distance to sign
+     * @return the set of embraced chords, ordered from left to right, or null if retrieval failed
+     */
+    private SortedSet<AbstractChordInter> getEmbracedChords (TupletInter tuplet,
+                                                             List<AbstractChordInter> candidates)
+    {
+        logger.trace("{} getEmbracedChords", tuplet);
+
+        filterChordsOnAbscissa(tuplet, candidates);
+
+        final AbstractChordInter target = getTargetChord(candidates);
+
+        if (target == null) {
+            return null;
+        }
+
+        // We assume that chords with 2 staves have their tuplet sign above...
+        final Staff targetStaff = target.getTopStaff();
+
+        // On a drum staff, voices are told apart by their stem direction
+        final int voiceDir = targetStaff.isDrum() ? target.getStemDir() : 0;
+        final Point sign = tuplet.getCenter();
+        final List<AbstractChordInter> row = new ArrayList<>();
+
+        for (AbstractChordInter chord : candidates) {
+            if (chord.getTopStaff() != targetStaff) {
+                continue;
+            }
+
+            if (chord.isRest()) {
+                if (isRestAway(chord, sign, targetStaff)) {
+                    continue;
+                }
+            } else if ((voiceDir != 0) && (chord.getStemDir() == -voiceDir)) {
+                continue;
+            }
+
+            row.add(chord);
+        }
+
+        Collections.sort(row, Inters.byCenterAbscissa);
+
+        final List<AbstractChordInter> best = bestRun(row, tuplet, hasBracket(tuplet));
+
+        if (best == null) {
+            logger.debug("{} no run of chords adds up to its count", tuplet);
+
+            return null;
+        }
+
+        final SortedSet<AbstractChordInter> embraced = new TreeSet<>(Inters.byFullAbscissa);
+        embraced.addAll(best);
+
+        return embraced;
+    }
+
+    //------------//
+    // hasBracket //
+    //------------//
+    /**
+     * Check whether the sign has a bracket: a thin horizontal line on either side of it, at its
+     * height, as drawn for chords that no beam joins.
+     *
+     * @param tuplet the tuplet sign
+     * @return true if a line is found on both sides
+     */
+    private boolean hasBracket (TupletInter tuplet)
+    {
+        final Sheet sheet = stack.getSystem().getSheet();
+        final ByteProcessor buffer = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
+        final Scale scale = sheet.getScale();
+        final int maxGap = scale.toPixels(constants.maxBracketGap);
+        final int minLength = scale.toPixels(constants.minBracketLength);
+        final int maxThickness = scale.toPixels(constants.maxBracketThickness);
+        final Rectangle box = tuplet.getBounds();
+        final Line left = new Line(box.x - 1, -1, maxGap, minLength, maxThickness);
+        final Line right = new Line(box.x + box.width, 1, maxGap, minLength, maxThickness);
+
+        return hasLine(buffer, box, left) && hasLine(buffer, box, right);
+    }
+
     //------------------//
     // linkStackTuplets //
     //------------------//
@@ -403,82 +504,6 @@ public class TupletsBuilder
         }
     }
 
-    //-------------------//
-    // getEmbracedChords //
-    //-------------------//
-    /**
-     * Report the proper collection of chords that are embraced by the tuplet.
-     * <p>
-     * They are a run of consecutive chords, rests included, whose durations add up to the tuplet
-     * count (3 or 6) of one plain note value, and whose middle abscissa is close to the sign.
-     * A run may hold more chords than the count, where a value is split (two 16ths for an eighth),
-     * or fewer, where values are merged (a quarter for two eighths).
-     * When several runs qualify, the one centered closest to the sign is chosen.
-     * <p>
-     * A run fits the beam group it holds, and holds no rest lying on the staff half away from
-     * the sign, where the rests of another voice are. On a drum staff, it holds only the chords
-     * stemmed like the chord closest to the sign.
-     * <p>
-     * The sign stands beyond the ends of the run chords, and a run whose chords are not all
-     * beamed needs a bracket around the sign.
-     *
-     * @param tuplet     underlying tuplet sign
-     * @param candidates the chords candidates, ordered by euclidean distance to sign
-     * @return the set of embraced chords, ordered from left to right, or null if retrieval failed
-     */
-    private static SortedSet<AbstractChordInter> getEmbracedChords (TupletInter tuplet,
-                                                                    List<AbstractChordInter> candidates)
-    {
-        logger.trace("{} getEmbracedChords", tuplet);
-
-        filterChordsOnAbscissa(tuplet, candidates);
-
-        final AbstractChordInter target = getTargetChord(candidates);
-
-        if (target == null) {
-            return null;
-        }
-
-        // We assume that chords with 2 staves have their tuplet sign above...
-        final Staff targetStaff = target.getTopStaff();
-
-        // On a drum staff, voices are told apart by their stem direction
-        final int voiceDir = targetStaff.isDrum() ? target.getStemDir() : 0;
-        final Point sign = tuplet.getCenter();
-        final List<AbstractChordInter> row = new ArrayList<>();
-
-        for (AbstractChordInter chord : candidates) {
-            if (chord.getTopStaff() != targetStaff) {
-                continue;
-            }
-
-            if (chord.isRest()) {
-                if (isRestAway(chord, sign, targetStaff)) {
-                    continue;
-                }
-            } else if ((voiceDir != 0) && (chord.getStemDir() == -voiceDir)) {
-                continue;
-            }
-
-            row.add(chord);
-        }
-
-        Collections.sort(row, Inters.byCenterAbscissa);
-
-        final List<AbstractChordInter> best = bestRun(row, tuplet, hasBracket(tuplet));
-
-        if (best == null) {
-            logger.debug("{} no run of chords adds up to its count", tuplet);
-
-            return null;
-        }
-
-        final SortedSet<AbstractChordInter> embraced = new TreeSet<>(Inters.byFullAbscissa);
-        embraced.addAll(best);
-
-        return embraced;
-    }
-
     //----------------//
     // getTargetChord //
     //----------------//
@@ -497,31 +522,6 @@ public class TupletsBuilder
         }
 
         return null;
-    }
-
-    //------------//
-    // hasBracket //
-    //------------//
-    /**
-     * Check whether the sign has a bracket: a thin horizontal line on either side of it, at its
-     * height, as drawn for chords that no beam joins.
-     *
-     * @param tuplet the tuplet sign
-     * @return true if a line is found on both sides
-     */
-    private static boolean hasBracket (TupletInter tuplet)
-    {
-        final Sheet sheet = tuplet.getSig().getSystem().getSheet();
-        final ByteProcessor buffer = sheet.getPicture().getSource(Picture.SourceKey.NO_STAFF);
-        final Scale scale = sheet.getScale();
-        final int maxGap = scale.toPixels(constants.maxBracketGap);
-        final int minLength = scale.toPixels(constants.minBracketLength);
-        final int maxThickness = scale.toPixels(constants.maxBracketThickness);
-        final Rectangle box = tuplet.getBounds();
-        final Line left = new Line(box.x - 1, -1, maxGap, minLength, maxThickness);
-        final Line right = new Line(box.x + box.width, 1, maxGap, minLength, maxThickness);
-
-        return hasLine(buffer, box, left) && hasLine(buffer, box, right);
     }
 
     //---------//
