@@ -715,7 +715,8 @@ public class ClustersRetriever
             Map<Integer, StaffFilament> lines = new TreeMap<>();
 
             // Loop on all combs this filament is involved in
-            for (FilamentComb comb : combs.values()) {
+            // A snapshot: connectAncestors may merge filaments and add to these combs
+            for (FilamentComb comb : new ArrayList<>(combs.values())) {
                 int posPivot = comb.getIndex(fil);
 
                 for (int pos = 0; pos < comb.getCount(); pos++) {
