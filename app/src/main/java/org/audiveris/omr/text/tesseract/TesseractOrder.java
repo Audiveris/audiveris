@@ -31,6 +31,8 @@ import org.audiveris.omr.text.TextChar;
 import org.audiveris.omr.text.TextLine;
 import org.audiveris.omr.text.TextWord;
 import static org.audiveris.omr.text.tesseract.TesseractOCR.LANGUAGE_FILE_EXT;
+import static org.audiveris.omr.util.StringUtil.EXTENSION_CHAR;
+import static org.audiveris.omr.util.StringUtil.HYPHEN_STRING;
 import org.audiveris.omr.util.Translator;
 
 import org.bytedeco.javacpp.BoolPointer;
@@ -41,6 +43,7 @@ import static org.bytedeco.leptonica.global.leptonica.pixDestroy;
 import static org.bytedeco.leptonica.global.leptonica.pixReadMemTiff;
 import org.bytedeco.tesseract.ResultIterator;
 import org.bytedeco.tesseract.TessBaseAPI;
+import static org.bytedeco.tesseract.global.tesseract.OEM_LSTM_ONLY;
 import static org.bytedeco.tesseract.global.tesseract.OEM_TESSERACT_ONLY;
 import static org.bytedeco.tesseract.global.tesseract.RIL_SYMBOL;
 import static org.bytedeco.tesseract.global.tesseract.RIL_TEXTLINE;
@@ -62,6 +65,7 @@ import java.nio.ByteBuffer;
 import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
+import java.util.Arrays;
 import java.util.Collections;
 import java.util.List;
 
@@ -253,6 +257,285 @@ public class TesseractOrder
         return null;
     }
 
+    //----------------//
+    // lstmConfidence //
+    //----------------//
+    /**
+     * LSTM: the confidence of a word, from the engine's word confidence and the mean of its
+     * symbols' confidences.
+     * <p>
+     * The LSTM word confidence is often near 0 for a word read right ("mich", "der", a
+     * syllable "sa"), while its symbols are all near 1. The symbol mean, though, stays high
+     * for marks read as text ("MC" for a scan border: 0.89), so it is rescaled from
+     * {@code lstmSymbolFloor}, and the word keeps the better of the two.
+     * A word of dashes only (a hyphen, an extension line) takes its symbol mean as such:
+     * the engine is never sure of them, and their geometry is checked later.
+     *
+     * @param word       the word, with the engine's word confidence
+     * @param symbolMean the mean confidence of its symbols
+     * @return the confidence to use
+     */
+    static double lstmConfidence (TextWord word,
+                                  double symbolMean)
+    {
+        if (word.getValue().matches("[-_=.\u00b7\u2013\u2014\u2012]+")) {
+            return symbolMean;
+        }
+
+        final double floor = Math.min(constants.lstmSymbolFloor.getValue(), 0.99);
+        final double rescaled = Math.max(0, (symbolMean - floor) / (1 - floor));
+
+        return Math.max(word.getConfidence(), rescaled);
+    }
+
+    //------------------------//
+    // dotLeadersToExtensions //
+    //------------------------//
+    /**
+     * LSTM: read a run of dots that ends a word as an extension line.
+     * <p>
+     * Some editions print the extension line of a melisma as dots ("love . . . . ."), which
+     * the LSTM engine reads into the word ("love....."): the word then reaches far beyond
+     * its syllable. A trailing run of at least four dots and hyphens, two dots or more,
+     * becomes the extension character, which the lyrics split from the syllable.
+     *
+     * @param line the line to process
+     */
+    static void dotLeadersToExtensions (TextLine line)
+    {
+        for (TextWord word : line.getWords()) {
+            final List<TextChar> chars = word.getChars();
+            int start = chars.size();
+            int dots = 0;
+
+            while (start > 0) {
+                final String val = chars.get(start - 1).getValue();
+
+                if (val.equals(".") || val.equals("\u00b7")) {
+                    dots++;
+                } else if (!val.equals(HYPHEN_STRING)) {
+                    break;
+                }
+
+                start--;
+            }
+
+            // At least 4 chars, so that an ellipsis ("rit...") stays as it is
+            if ((dots >= constants.lstmExtensionMinDots.getValue())
+                    && (chars.size() - start >= constants.lstmExtensionMinLength.getValue())) {
+                for (TextChar ch : chars.subList(start, chars.size())) {
+                    ch.setValue(String.valueOf(EXTENSION_CHAR));
+                }
+
+                word.checkValue();
+            }
+        }
+    }
+
+    //-------------------//
+    // flatDotsToHyphens //
+    //-------------------//
+    /**
+     * LSTM: read as a hyphen a dot that is clearly wider than tall.
+     * <p>
+     * The LSTM engine reads the short hyphens printed between syllables of lyrics as dots
+     * ("co.sa", "sen.za" or a word "." alone), where legacy read them as hyphens. A period
+     * is about as tall as wide, a hyphen is a flat dash, and the LSTM engine boxes a lone
+     * dot well enough to tell them apart.
+     *
+     * @param line the line to process
+     */
+    static void flatDotsToHyphens (TextLine line)
+    {
+        final double ratio = constants.lstmDashRatio.getValue();
+
+        for (TextWord word : line.getWords()) {
+            boolean modified = false;
+
+            for (TextChar ch : word.getChars()) {
+                final String val = ch.getValue();
+
+                if (val.equals(".") || val.equals("\u00b7")) {
+                    final Rectangle box = ch.getBounds();
+
+                    if ((box != null) && (box.height > 0) && (box.width >= ratio * box.height)) {
+                        ch.setValue(HYPHEN_STRING);
+                        modified = true;
+                    }
+                }
+            }
+
+            if (modified) {
+                word.checkValue();
+            }
+        }
+    }
+
+    //-----------------//
+    // splitAtWideGaps //
+    //-----------------//
+    /**
+     * LSTM: split a word where the gap between two of its chars is clearly wider than the
+     * gaps between its other chars.
+     * <p>
+     * The LSTM engine joins words set close together, as lyrics syllables often are under
+     * close notes ("wie ei" read "wieei"), where legacy split them.
+     * A gap is a split when it is at least {@code lstmSplitGapFont} times the font size and
+     * {@code lstmSplitGapRatio} times the word's median char gap.
+     *
+     * @param line the line to process
+     */
+    private void splitAtWideGaps (TextLine line)
+    {
+        final List<TextWord> toAdd = new ArrayList<>();
+        final List<TextWord> toRemove = new ArrayList<>();
+
+        for (TextWord word : line.getWords()) {
+            final List<TextChar> chars = word.getChars();
+
+            if ((chars.size() < constants.lstmSplitMinLength.getValue())
+                    || chars.stream().anyMatch(ch -> ch.getBounds() == null)) {
+                continue;
+            }
+
+            final int[] gaps = new int[chars.size() - 1];
+
+            for (int i = 0; i < gaps.length; i++) {
+                final Rectangle b1 = chars.get(i).getBounds();
+                final Rectangle b2 = chars.get(i + 1).getBounds();
+                gaps[i] = b2.x - (b1.x + b1.width);
+            }
+
+            final int[] sorted = gaps.clone();
+            Arrays.sort(sorted);
+
+            final int median = Math.max(sorted[sorted.length / 2], 1);
+            final double minGap = Math.max(
+                    constants.lstmSplitGapFont.getValue() * word.getFontInfo().pointSize,
+                    constants.lstmSplitGapRatio.getValue() * median);
+            int start = 0;
+            final List<List<TextChar>> parts = new ArrayList<>();
+
+            for (int i = 0; i < gaps.length; i++) {
+                if ((gaps[i] >= minGap) && hasLetter(chars.subList(start, i + 1))
+                        && hasLetter(chars.subList(i + 1, chars.size()))) {
+                    parts.add(chars.subList(start, i + 1));
+                    start = i + 1;
+                }
+            }
+
+            if (parts.isEmpty()) {
+                continue;
+            }
+
+            parts.add(chars.subList(start, chars.size()));
+            toRemove.add(word);
+
+            final int added = toAdd.size();
+
+            final Line2D base = word.getBaseline();
+
+            for (List<TextChar> part : parts) {
+                final StringBuilder sb = new StringBuilder();
+                part.forEach(ch -> sb.append(ch.getValue()));
+
+                final Rectangle box = TextChar.boundsOf(part);
+                final TextWord sub = new TextWord(
+                        sheet,
+                        new Line2D.Double(
+                                box.x,
+                                yAt(base, box.x),
+                                box.x + box.width,
+                                yAt(base, box.x + box.width)),
+                        sb.toString(),
+                        word.getFontInfo(),
+                        word.getConfidence(),
+                        new ArrayList<>(part),
+                        line);
+                toAdd.add(sub);
+            }
+
+            logger.debug(
+                    "{} Split {} into {}",
+                    label,
+                    word.getValue(),
+                    toAdd.subList(added, toAdd.size()));
+        }
+
+        if (!toRemove.isEmpty()) {
+            line.addWords(toAdd);
+            line.removeWords(toRemove);
+        }
+    }
+
+    private static boolean hasLetter (List<TextChar> chars)
+    {
+        return chars.stream().anyMatch(ch -> ch.getValue().codePoints().anyMatch(Character::isLetter));
+    }
+
+    private static double yAt (Line2D line,
+                               double x)
+    {
+        final double dx = line.getX2() - line.getX1();
+
+        if (dx == 0) {
+            return line.getY1();
+        }
+
+        return line.getY1() + ((x - line.getX1()) * (line.getY2() - line.getY1()) / dx);
+    }
+
+    //-----------------//
+    // uniformFontSize //
+    //-----------------//
+    /**
+     * LSTM: give every word of the line the median size of its words of two letters or
+     * more, each fitted to its height.
+     * <p>
+     * LSTM boxes are loose: a word box may take in a stem or a beam, or the space beyond the
+     * word, and a hyphen box is often as tall as the line, so a size per word would make
+     * some words huge and their line invalid.
+     *
+     * @param line the line to process
+     */
+    static void uniformFontSize (TextLine line)
+    {
+        final List<Integer> sizes = new ArrayList<>();
+
+        for (TextWord w : line.getWords()) {
+            final long letters = w.getValue().codePoints().filter(Character::isLetter).count();
+
+            if (letters >= constants.lstmFontMinLetters.getValue()) {
+                final int size = w.getHeightFontSize();
+
+                if (size > 0) {
+                    sizes.add(size);
+                }
+            }
+        }
+
+        if (sizes.isEmpty()) {
+            return;
+        }
+
+        Collections.sort(sizes);
+        final int median = sizes.get(sizes.size() / 2);
+        line.getWords().forEach(w -> w.setFontSize(median));
+    }
+
+    //---------//
+    // useLstm //
+    //---------//
+    /**
+     * Report whether Tesseract runs its LSTM engine rather than legacy.
+     *
+     * @return true for LSTM
+     */
+    public static boolean useLstm ()
+    {
+        return constants.useLstm.isSet();
+    }
+
     //---------//
     // getFont //
     //---------//
@@ -320,6 +603,9 @@ public class TesseractOrder
         final List<TextLine> lines = new ArrayList<>(); // All lines built so far
         TextLine line = null; // The line being built
         TextWord word = null; // The word being built
+        final boolean lstm = constants.useLstm.isSet();
+        double symbolConfs = 0; // LSTM: sum of the word's symbol confidences
+        int symbols = 0;
         int nextLevel;
 
         try {
@@ -340,7 +626,32 @@ public class TesseractOrder
 
                 // Start of word?
                 if (it.IsAtBeginningOf(RIL_WORD)) {
-                    final FontInfo fontInfo = getFont(it);
+                    FontInfo fontInfo = lstm ? null : getFont(it);
+
+                    if (lstm) {
+                        // Audiveris handles horizontal text only: the LSTM engine also
+                        // reports vertical lines (a stamp, a margin), which legacy did not
+                        final Rectangle box = getBoundingBox(it, RIL_WORD);
+                        final Line2D base = getBaseline(it, RIL_WORD);
+
+                        if ((box == null) || (box.width <= 0) || (box.height <= 0)
+                                || (base == null)
+                                || (Math.abs(base.getY2() - base.getY1()) > Math.abs(
+                                        base.getX2() - base.getX1()))) {
+                            logger.debug("{} Skipping non-horizontal word at {}", label, box);
+                            nextLevel = RIL_WORD;
+
+                            continue;
+                        }
+
+                        // The LSTM engine gives no reliable font attributes: a first size
+                        // from the word height, made uniform per line at the end
+                        fontInfo = new FontInfo(
+                                false,
+                                false,
+                                (int) Math.round(box.height * constants.lstmSizeRatio.getValue()),
+                                "Serif");
+                    }
 
                     if (fontInfo == null) {
                         final String val = it.GetUTF8Text(RIL_WORD).getString(UTF8);
@@ -350,6 +661,12 @@ public class TesseractOrder
 
                         continue;
                     }
+
+                    if (lstm && word != null && symbols > 0) {
+                        word.setConfidence(lstmConfidence(word, symbolConfs / symbols / 100.0));
+                    }
+                    symbolConfs = 0;
+                    symbols = 0;
 
                     word = new TextWord(
                             sheet,
@@ -364,11 +681,26 @@ public class TesseractOrder
                 }
 
                 // Char/symbol to be processed
+                if (lstm) {
+                    symbolConfs += it.Confidence(RIL_SYMBOL);
+                    symbols++;
+                }
                 wordAddChars(
                         word,
                         getBoundingBox(it, RIL_SYMBOL),
                         it.GetUTF8Text(RIL_SYMBOL).getString(UTF8));
             } while (it.Next(nextLevel));
+
+            if (lstm && word != null && symbols > 0) {
+                word.setConfidence(lstmConfidence(word, symbolConfs / symbols / 100.0));
+            }
+
+            if (lstm) {
+                lines.forEach(TesseractOrder::dotLeadersToExtensions);
+                lines.forEach(TesseractOrder::flatDotsToHyphens);
+                lines.forEach(this::splitAtWideGaps);
+                lines.forEach(TesseractOrder::uniformFontSize);
+            }
 
             lines.removeIf(l -> l.getValue().isBlank());
 
@@ -412,10 +744,25 @@ public class TesseractOrder
                 }
             }
 
-            if (api.Init(ocrFolder.toString(), langSpec, OEM_TESSERACT_ONLY) != 0) {
+            final boolean lstm = constants.useLstm.isSet();
+
+            // Say which language file cannot serve the engine asked for
+            final List<String> lacking = TrainedData.lacking(ocrFolder, langSpec, lstm);
+
+            if (!lacking.isEmpty()) {
                 logger.warn(
-                        "TesseractOrder. Could not initialize TessBaseAPI languages: {} in legacy mode",
-                        langSpec);
+                        "The language file of {} holds no {} engine. {}",
+                        String.join(", ", lacking),
+                        lstm ? "LSTM" : "legacy",
+                        lstm ? "Unset useLstm for this language."
+                                : "Set useLstm, or install the file from tessdata.");
+            }
+
+            if (api.Init(ocrFolder.toString(), langSpec, lstm ? OEM_LSTM_ONLY : OEM_TESSERACT_ONLY) != 0) {
+                logger.warn(
+                        "TesseractOrder. Could not initialize TessBaseAPI languages: {} in {} mode",
+                        langSpec,
+                        lstm ? "LSTM" : "legacy");
 
                 return finish(null);
             }
@@ -557,6 +904,50 @@ public class TesseractOrder
     private static class Constants
             extends ConstantSet
     {
+        private final Constant.Boolean useLstm = new Constant.Boolean(
+                false,
+                "Should Tesseract run its LSTM engine (tessdata_best, tessdata_fast) rather than legacy?");
+
+        private final Constant.Ratio lstmDashRatio = new Constant.Ratio(
+                1.6,
+                "LSTM: minimum width over height for a dot to be read as a hyphen");
+
+        private final Constant.Ratio lstmSplitGapFont = new Constant.Ratio(
+                0.25,
+                "LSTM: minimum gap within a word, against the font size, to split it");
+
+        private final Constant.Ratio lstmSplitGapRatio = new Constant.Ratio(
+                2.5,
+                "LSTM: minimum gap within a word, against its median char gap, to split it");
+
+        private final Constant.Ratio lstmSymbolFloor = new Constant.Ratio(
+                0.82,
+                "LSTM: mean symbol confidence taken as no confidence at all");
+
+        private final Constant.Ratio lstmSizeRatio = new Constant.Ratio(
+                1.1,
+                "LSTM: a word's font size in points against its height in pixels");
+
+        private final Constant.Integer lstmExtensionMinDots = new Constant.Integer(
+                "chars",
+                2,
+                "LSTM: minimum number of dots in a trailing run read as an extension");
+
+        private final Constant.Integer lstmExtensionMinLength = new Constant.Integer(
+                "chars",
+                4,
+                "LSTM: minimum length of a trailing run of dots and hyphens read as an extension");
+
+        private final Constant.Integer lstmSplitMinLength = new Constant.Integer(
+                "chars",
+                4,
+                "LSTM: minimum length of a word for it to be split at wide gaps");
+
+        private final Constant.Integer lstmFontMinLetters = new Constant.Integer(
+                "letters",
+                2,
+                "LSTM: minimum number of letters for a word to count in its line font size");
+
         private final Constant.Integer typicalImageResolution = new Constant.Integer(
                 "dpi",
                 70,
