@@ -745,18 +745,24 @@ public class TesseractOrder
             }
 
             final boolean lstm = constants.useLstm.isSet();
+
+            // Say which language file cannot serve the engine asked for
+            final List<String> lacking = TrainedData.lacking(ocrFolder, langSpec, lstm);
+
+            if (!lacking.isEmpty()) {
+                logger.warn(
+                        "The language file of {} holds no {} engine. {}",
+                        String.join(", ", lacking),
+                        lstm ? "LSTM" : "legacy",
+                        lstm ? "Unset useLstm for this language."
+                                : "Set useLstm, or install the file from tessdata.");
+            }
+
             if (api.Init(ocrFolder.toString(), langSpec, lstm ? OEM_LSTM_ONLY : OEM_TESSERACT_ONLY) != 0) {
                 logger.warn(
                         "TesseractOrder. Could not initialize TessBaseAPI languages: {} in {} mode",
                         langSpec,
                         lstm ? "LSTM" : "legacy");
-
-                if (!lstm) {
-                    // Files from tessdata_best or tessdata_fast hold only the LSTM engine
-                    logger.warn(
-                            "If these language files hold only the LSTM engine,"
-                                    + " set useLstm or install the files from tessdata");
-                }
 
                 return finish(null);
             }
