@@ -321,7 +321,8 @@ public class TesseractOrder
             }
 
             // At least 4 chars, so that an ellipsis ("rit...") stays as it is
-            if ((dots >= 2) && (chars.size() - start >= 4)) {
+            if ((dots >= constants.lstmExtensionMinDots.getValue())
+                    && (chars.size() - start >= constants.lstmExtensionMinLength.getValue())) {
                 for (TextChar ch : chars.subList(start, chars.size())) {
                     ch.setValue(String.valueOf(EXTENSION_CHAR));
                 }
@@ -392,7 +393,8 @@ public class TesseractOrder
         for (TextWord word : line.getWords()) {
             final List<TextChar> chars = word.getChars();
 
-            if ((chars.size() < 4) || chars.stream().anyMatch(ch -> ch.getBounds() == null)) {
+            if ((chars.size() < constants.lstmSplitMinLength.getValue())
+                    || chars.stream().anyMatch(ch -> ch.getBounds() == null)) {
                 continue;
             }
 
@@ -501,7 +503,9 @@ public class TesseractOrder
         final List<Integer> sizes = new ArrayList<>();
 
         for (TextWord w : line.getWords()) {
-            if (w.getValue().codePoints().filter(Character::isLetter).count() >= 2) {
+            final long letters = w.getValue().codePoints().filter(Character::isLetter).count();
+
+            if (letters >= constants.lstmFontMinLetters.getValue()) {
                 final int size = w.getHeightFontSize();
 
                 if (size > 0) {
@@ -747,6 +751,13 @@ public class TesseractOrder
                         langSpec,
                         lstm ? "LSTM" : "legacy");
 
+                if (!lstm) {
+                    // Files from tessdata_best or tessdata_fast hold only the LSTM engine
+                    logger.warn(
+                            "If these language files hold only the LSTM engine,"
+                                    + " set useLstm or install the files from tessdata");
+                }
+
                 return finish(null);
             }
 
@@ -910,6 +921,26 @@ public class TesseractOrder
         private final Constant.Ratio lstmSizeRatio = new Constant.Ratio(
                 1.1,
                 "LSTM: a word's font size in points against its height in pixels");
+
+        private final Constant.Integer lstmExtensionMinDots = new Constant.Integer(
+                "chars",
+                2,
+                "LSTM: minimum number of dots in a trailing run read as an extension");
+
+        private final Constant.Integer lstmExtensionMinLength = new Constant.Integer(
+                "chars",
+                4,
+                "LSTM: minimum length of a trailing run of dots and hyphens read as an extension");
+
+        private final Constant.Integer lstmSplitMinLength = new Constant.Integer(
+                "chars",
+                4,
+                "LSTM: minimum length of a word for it to be split at wide gaps");
+
+        private final Constant.Integer lstmFontMinLetters = new Constant.Integer(
+                "letters",
+                2,
+                "LSTM: minimum number of letters for a word to count in its line font size");
 
         private final Constant.Integer typicalImageResolution = new Constant.Integer(
                 "dpi",
