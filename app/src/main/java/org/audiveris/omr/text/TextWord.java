@@ -112,6 +112,9 @@ public class TextWord
     /** Detected font attributes. */
     private FontInfo fontInfo;
 
+    /** True when the font size was set as such, not to be fitted again to the bounds. */
+    private boolean fontSizeSet;
+
     /** Chars that compose this word. */
     private final List<TextChar> chars = new ArrayList<>();
 
@@ -217,6 +220,7 @@ public class TextWord
             // fontinfo
             int size = scale.toPixels(constants.standardFontSize);
             fontInfo = FontInfo.createDefault(size);
+            fontSizeSet = false;
 
             Font font = new TextFont(fontInfo);
             TextLayout layout = new TextLayout(dash, font, OmrFont.frc);
@@ -244,6 +248,68 @@ public class TextWord
         }
     }
 
+    //-------------------//
+    // getHeightFontSize //
+    //-------------------//
+    /**
+     * Report the font size that fits the word text to the height of the word bounds.
+     * <p>
+     * The constructor fits the text to the width of the bounds when the word is wider than
+     * tall, which a loose box (as the LSTM engine gives) inflates.
+     *
+     * @return the size, or -1 if the text has no visible height
+     */
+    public int getHeightFontSize ()
+    {
+        if (fontInfo == null) {
+            return -1;
+        }
+
+        final TextFont font = new TextFont(fontInfo);
+        final Rectangle2D rect = font.createGlyphVector(OmrFont.frc, value).getVisualBounds();
+
+        if (rect.getHeight() <= 0) {
+            return -1;
+        }
+
+        return (int) Math.rint(getBounds().height / rect.getHeight() * font.getSize2D());
+    }
+
+    //-------------//
+    // setFontSize //
+    //-------------//
+    /**
+     * Assign the word font size.
+     *
+     * @param size the font size
+     */
+    public void setFontSize (int size)
+    {
+        fontInfo = new FontInfo(fontInfo, size);
+        fontSizeSet = true;
+
+        if (textLine != null) {
+            textLine.invalidateCache();
+        }
+    }
+
+    //----------------//
+    // keepFontSizeOf //
+    //----------------//
+    /**
+     * If the font size of the provided word was set as such, take its font as it is,
+     * rather than the one fitted to this word's bounds.
+     *
+     * @param org the word this one is made from
+     */
+    private void keepFontSizeOf (TextWord org)
+    {
+        if (org.fontSizeSet) {
+            fontInfo = org.fontInfo;
+            fontSizeSet = true;
+        }
+    }
+
     //------------//
     // adjustFont //
     //------------//
@@ -252,6 +318,10 @@ public class TextWord
      */
     public void adjustFont ()
     {
+        if (fontSizeSet) {
+            return;
+        }
+
         fontInfo = fontInfo.adjustedTextFont(value, getBounds());
         textLine.invalidateCache();
     }
@@ -414,7 +484,7 @@ public class TextWord
      */
     public TextWord copy ()
     {
-        return new TextWord(
+        final TextWord copy = new TextWord(
                 sheet,
                 getBaseline(),
                 getValue(),
@@ -422,6 +492,10 @@ public class TextWord
                 getConfidence(),
                 chars,
                 null);
+
+        copy.keepFontSizeOf(this);
+
+        return copy;
     }
 
     //----------//
@@ -538,6 +612,7 @@ public class TextWord
                         getConfidence(),
                         wordChars,
                         line);
+                newWord.keepFontSizeOf(this);
 
                 if (logger.isDebugEnabled()) {
                     logger.info("      subWord '{}' out of '{}'", newWord.getValue(), value);
@@ -727,7 +802,7 @@ public class TextWord
         TextLine line = words[0].textLine;
         Sheet sheet = words[0].getSheet();
 
-        return new TextWord(
+        final TextWord merged = new TextWord(
                 sheet,
                 baselineOf(Arrays.asList(words)),
                 sb.toString(),
@@ -735,6 +810,9 @@ public class TextWord
                 confidenceOf(Arrays.asList(words)),
                 chars,
                 line);
+        merged.keepFontSizeOf(words[0]);
+
+        return merged;
     }
 
     //~ Inner Classes ------------------------------------------------------------------------------
