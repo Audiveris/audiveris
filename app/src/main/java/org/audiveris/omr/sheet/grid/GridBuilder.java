@@ -152,6 +152,9 @@ public class GridBuilder
             watch.start("retrieveBarlines");
             barsRetriever.process();
 
+            // Refine staves left side when needed
+            linesRetriever.refineStarts();
+
             // Complete the staff lines w/ sections & filaments left over
             watch.start("completeLines");
             linesRetriever.completeLines();
@@ -174,13 +177,16 @@ public class GridBuilder
     private static class Constants
             extends ConstantSet
     {
-        private final Constant.Boolean printWatch =
-                new Constant.Boolean(false, "Should we print out the stop watch?");
+        private final Constant.Boolean printWatch = new Constant.Boolean(
+                false,
+                "Should we print out the stop watch?");
 
-        private final Constant.Boolean showGrid =
-                new Constant.Boolean(false, "Should we show the details of grid?");
+        private final Constant.Boolean showGrid = new Constant.Boolean(
+                false,
+                "Should we show the details of grid?");
 
-        private final Constant.Boolean displayFilaments =
-                new Constant.Boolean(false, "Should we show the filaments view?");
+        private final Constant.Boolean displayFilaments = new Constant.Boolean(
+                false,
+                "Should we show the filaments view?");
     }
 }

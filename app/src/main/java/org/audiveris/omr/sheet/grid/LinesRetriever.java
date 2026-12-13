@@ -1606,6 +1606,55 @@ public class LinesRetriever
         g.setColor(oldColor);
     }
 
+    //--------------//
+    // refineStarts //
+    //--------------//
+    /**
+     * For staves that have no starting barline, the left side abscissa may need adjustment.
+     */
+    public void refineStarts ()
+    {
+        for (Staff staff : staffManager.getStaves()) {
+            if (staff.getSideBarline(LEFT) != null) {
+                continue;
+            }
+
+            final int oldx = staff.getAbscissa(LEFT); // Old left abscissa
+            final StaffProjector projector = barsRetriever.projectorOf(staff);
+
+            if (!projector.refineLeftEnd()) {
+                continue;
+            }
+
+            final int x = staff.getAbscissa(LEFT); // New left abscissa
+
+            // Adjust each line filament and include the impacted sections
+            final int yMin = Math.min(staff.getFirstLine().yAt(x), staff.getFirstLine().yAt(oldx));
+            final int yMax = Math.max(staff.getLastLine().yAt(x), staff.getLastLine().yAt(oldx));
+            final Rectangle staffRect = new Rectangle(x, yMin, oldx - x + 1, yMax - yMin + 1);
+            staffRect.grow(0, scale.getFore());
+            logger.debug("Staff#{} staffRect: {}", staff.getId(), staffRect);
+            final Set<Section> staffSections = hLag.intersectedSections(staffRect);
+            logger.debug("Staff#{} {}", staff.getId(), Sections.ids(staffSections));
+
+            int lineId = 0;
+            for (LineInfo info : staff.getLines()) {
+                lineId++;
+                final StaffFilament filament = (StaffFilament) info;
+                final Point2D oldStart = filament.getStartPoint();
+                final double y = filament.yAt(x); // Extrapolated
+                final Point2D start = new Point2D.Double(x, y);
+                filament.setEndingPoints(start, filament.getStopPoint());
+
+                // Horizontal sections intersected by the segment [start..oldStart]
+                final Line2D segment = new Line2D.Double.Double(start, oldStart);
+                final Set<Section> sections = Sections.intersectedSections(segment, staffSections);
+                logger.debug("Staff#{} Line#{} {}", staff.getId(), lineId, Sections.ids(sections));
+                sections.forEach(s -> filament.addSection(s));
+            }
+        }
+    }
+
     //-------------------//
     // retrieveEndPoints //
     //-------------------//

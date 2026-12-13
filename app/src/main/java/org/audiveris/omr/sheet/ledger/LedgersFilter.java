@@ -197,8 +197,7 @@ public class LedgersFilter
         // Filter to keep only the runs which stand outside of staves cores.
         final RunTableFactory.Filter filter = (int x,
                                                int y,
-                                               int length) ->
-        {
+                                               int length) -> {
             final Point center = new Point(x + (length / 2), y);
             final Staff staff = staffManager.getClosestStaff(center);
 

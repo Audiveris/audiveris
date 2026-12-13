@@ -1386,6 +1386,40 @@ public class StaffProjector
         }
     }
 
+    //---------------//
+    // refineLeftEnd //
+    //---------------//
+    /**
+     * With no starting barline, try to to refine the precise abscissa where the staff starts.
+     * <p>
+     * When this method is called, the staff sides are defined only by the ends of the lines built
+     * with long sections.
+     * We stop right after the blank region found before the lines start.
+     *
+     * @return true if the staff left end has been extended
+     */
+    public boolean refineLeftEnd ()
+    {
+        final int linesEnd = staff.getAbscissa(LEFT); // As defined by end of long staff sections
+        final Blank blank = selectBlank(LEFT, linesEnd, params.minSmallBlankWidth);
+
+        if (blank != null) {
+            final int xMin = blank.stop + 1;
+
+            if (xMin < linesEnd) {
+                logger.debug(
+                        "Staff#{} LEFT set at blank {} (vs {})",
+                        staff.getId(),
+                        xMin,
+                        linesEnd);
+                staff.setAbscissa(LEFT, xMin);
+                return true;
+            }
+        }
+
+        return false;
+    }
+
     //----------------//
     // refineRightEnd //
     //----------------//
@@ -1718,7 +1752,7 @@ public class StaffProjector
 
         private final Scale.Fraction chunkWidth = new Scale.Fraction(
                 0.15,
-                "Abscissa with (>=1) on bar peak side where chunk is measured");
+                "Abscissa width (>=1) on bar peak side where chunk is measured");
 
         private final Constant.Ratio minWhiteRatioBeyondVerticalSerif = new Constant.Ratio(
                 0.3,

@@ -2092,7 +2092,7 @@ public class BarsRetriever
     //-------------//
     // projectorOf //
     //-------------//
-    private StaffProjector projectorOf (Staff staff)
+    public StaffProjector projectorOf (Staff staff)
     {
         return projectors.get(staff.getId() - 1);
     }
