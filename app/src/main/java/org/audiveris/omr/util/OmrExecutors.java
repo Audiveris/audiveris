@@ -450,7 +450,7 @@ public class OmrExecutors
         public synchronized ExecutorService getPool ()
         {
             if (!creationAllowed) {
-                logger.info(ct.trans("no.longer .allowed.to.create.pool", getName()));
+                logger.info(ct.trans("no.longer.allowed.to.create.pool", getName()));
 
                 throw new ProcessingCancellationException("Executor closed");
             }
