@@ -3,25 +3,27 @@
 This document describes the current internationalization (aka i18n) of the Audiveris application,
 in order to make Audiveris more accessible to anyone interested around the world.
 
-- [First steps](#first-steps)
+- [Early steps](#early-steps)
 - [Concrete objectives](#concrete-objectives)
 - [Implementation](#implementation)
 
-## First steps
+## Early steps
 
 Since its inception, Audiveris has been developed in English
 — including source code, comments, issue reports, pull requests, discussions, and so on.  
 This choice was driven by practical considerations, aimed at facilitating contributions
 of software engineers to this community-developed software.
 
-Beyond the developers, the first users themselves used English terms to interact with the program.  
-To make the application accessible to non-English speakers, a first step involved translating some menus
-in the graphical user interface into French.
+Beyond the developers, the first users themselves used English terms to interact with the program.
 
-With the help of knowledgeable users, we recently decided to undertake a full translation into French.
+To make the application accessible to non-English speakers, a very early step (circa 2020?)
+involved translating a few pull-down menus in the graphical user interface into French.
 
-Furthermore, this should build/validate/improve the technical foundations
-for opening the application to external languages, which is precisely the goal of internationalization.
+In July 2026, with the help of knowledgeable users, we decided this time to undertake a full translation into French.
+
+Doing so, we acknowledged that we had to build/validate/improve the technical foundations
+for really opening the application to various external languages beyond English (and French)
+-- precisely the goal of internationalization.
 
 ## Concrete objectives
 
@@ -37,6 +39,8 @@ knowing that we are focusing more on the end user than the developer.
     - We must stick to the English keywords
 - on the log (log window, log file)
     - We can stick to English for messages levels DEBUG and TRACE, since they are meant for the developer
+    - Also, an INFO message, when triggered by a VIP element, 
+    is in fact a kind of debugging instruction and thus left out of the I18N
 - on print-outs
     - Same as for messages
 
@@ -219,7 +223,24 @@ using the mandatory `.toolTipText` suffix:
 | French | Shape_fr.properties | MORDENT_INVERTED.toolTipText = Mordant sans ligne verticale |
 | Romanian | Shape_ro.properties | MORDENT_INVERTED.toolTipText = Mordent fără linie verticală |
 
-### Elaboration problems
+#### Plain messages
+
+They represent the vast majority of messages.
+
+Their key is generally a concatenation of words separated by a dot. For instance:
+
+> confirm.multiple.delete                     = Do you confirm this multiple deletion?
+
+Some messages expect parameters. For instance:
+
+> deleting.in.staff.header                    = Deleting {0} in header of staff#{1}
+
+The parameters are always numbered from 0, 1, etc and are provided in this order by the Java code.
+
+By convention, they appear in the same order in the English message value.  
+But it's up to the target language to possibly reorder these parameters according to the language specificities.
+
+### Elaboration technical problems
 
 During the work of internationalizing the existing classes, we stumbled upon problems
 related to the elaboration of some key classes and especially the order of this elaboration.
@@ -241,7 +262,7 @@ The sequence is thus:
     3. The `LogUtil.initialize()` initializes the logging tool
     (including the logging file in the user config folder)
 3. `Main.readLocale()` is called from `Main.`
-    1. It retrieves the value of the `locale` Constant
+    1. It retrieves the value of the `locale` Constant, persisted in the user config file
       (this requires the classes `Constant`, `ConstantManager`, `UnitManager`)
     2. It sets the Locale default with this value.
 
@@ -266,13 +287,56 @@ Plugins chargés depuis C:\Users\herve\AppData\Roaming\AudiverisLtd\audiveris\co
 Langues OCR installées : deu,eng,fra,ita,ron
 ```
 
-Notice that the `LogUtil.initialize()` method results in a couple of log messages
-(Logging configuration found at ..., Logging to file ...)
-at a moment when the user locale has not yet been set.
-To circumvent this, the `LogUtil` class memorizes "differed messages", recording just the logging level and the message key.
-And later, when the user locale has been set, the `Main` class recalls the recorded "differed messages"
+Note that the `LogUtil.initialize()` method results in a couple of log messages
+("Logging configuration found at ...", "Logging to file ...")
+*at a moment when the user locale has not yet been set*.  
+To circumvent this, the `LogUtil` class memorizes "differed messages",
+recording just the logging level and the message key.  
+And later, when the user locale has finally been set, the `Main` class recalls the recorded "differed messages"
 and translates them on-the-fly into concrete localized log messages.
+
+### Numbers
+
+Now than the pure I18N step is nearly over, here are a few figures (on Dec 2026):
+
+| What                   | Number   | Comments 
+| :--                    | :--      | :-- 
+| Java classes impacted  | 147 + 33 | Bundle + ResourceMap
+| Components             | 72       | Including the `GlobalMessages` component
+| Message keys           | 2123     | TO BE VERIFIED
+| Languages              | 7        |
+| Message values         | 16546    | TO BE VERIFIED
+
+
+## Languages and contributors
+
+As of this writing (Dec 2026), we have:
+
+| Code  | Language  | Contributor account          | Contributor name
+| :--   | :--       | :--                          | :--
+| de    | German    | [drohdekage]                 | D_R-K
+| en    | English   | [hbitteur]                   | Hervé Bitteur 
+| fi    | Finnish   | [jukkakahkonen]              | Jukka Kähkönen 
+| fr    | French    | [skuntzmann]<br>[JLWALTENER] | Sylvain Kuntzmann <br> Jean-Louis Waltener
+| ro    | Romanian  | [SilverGreen93]              | Mihai Vasiliu
+| zh    | Simplified Chinese  | [tangrong486]      | ??? 
+| zh_TW | Traditional Chinese | [Lucas0623z]       | Yuexuan Zhang 
+
+
+
+## Use of Weblate (part to be provided by Lucas)
+## CheckTranslations tool (idem)
+
 
 
 ---
-[JSR296]:   https://www.oracle.com/technical-resources/articles/javase/swingappfr.html
+[JSR296]:           https://www.oracle.com/technical-resources/articles/javase/swingappfr.html
+
+[drohdekage]:       https://github.com/drohdekage
+[hbitteur]:         https://github.com/hbitteur
+[JLWALTENER]:       https://github.com/JLWALTENER
+[jukkakahkonen]:    https://github.com/jukkakahkonen
+[Lucas0623z]:       https://github.com/Lucas0623z
+[SilverGreen93]:    https://github.com/SilverGreen93
+[skuntzmann]:       https://github.com/skuntzmann
+[tangrong486]:      https://github.com/tangrong486
