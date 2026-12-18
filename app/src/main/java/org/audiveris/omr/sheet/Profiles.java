@@ -49,6 +49,9 @@ public abstract class Profiles
     /** Sheet of rather poor quality. */
     public static final int POOR = 2;
 
+    /** Retrieval of stem items, to bridge the ink gaps that break a printed stem. */
+    public static final int STEM_ITEMS = 2;
+
     /** Linking a rather good head. */
     public static final int RATHER_GOOD_HEAD = 3;
 

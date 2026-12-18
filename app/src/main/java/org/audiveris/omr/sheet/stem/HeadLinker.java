@@ -227,7 +227,17 @@ public class HeadLinker
             logger.info("VIP {} inspectCLinkers", this);
         }
 
-        final int stemProfile = system.getSheet().getStub().getProfile();
+        // Items must be retrieved up to a stem profile level high enough to bridge the
+        // ink gaps that break a printed stem, since linkSides later retries with higher
+        // profiles (see the retry below).
+        // The highest attempted level (RATHER_GOOD_HEAD, ie a gap of 2 interlines rather
+        // than 0.6) is reserved to good heads: from a weak head, such a gap lets a stem
+        // reach unrelated ink, typically when the weak "head" is in fact an ornament sign
+        // written near a real notehead, which then becomes a bogus extra note in the chord.
+        final int stemProfile = Math.max(
+                system.getSheet().getStub().getProfile(),
+                (head.getGrade() >= Grades.goodHeadGrade) ? Profiles.RATHER_GOOD_HEAD
+                        : Profiles.STEM_ITEMS);
 
         // Look for targets in all corners
         for (HeadCorner corner : HeadCorner.values()) {
