@@ -150,7 +150,12 @@ public class RestInter
     /**
      * Try to create a Rest inter.
      * <p>
-     * A rest cannot be too close abscissa-wise to a head-chord.
+     * Most rests, whatever their shape, lie very close to the staff middle line. A rest can lie
+     * far from that line only when it is horizontally inserted between head-chords that also lie
+     * outside of the staff height. The exception is the whole rest, for which there should be no
+     * neighbors.
+     * <p>
+     * Also, a rest cannot be too close abscissa-wise to a head-chord.
      *
      * @param glyph            underlying glyph
      * @param shape            precise shape
@@ -180,12 +185,9 @@ public class RestInter
             return null;
         }
 
-        // Check horizontal position WRT head-chords
         final int minDx = system.getSheet().getScale().toPixels(constants.minInterChordDx);
         final Rectangle glyphBox = glyph.getBounds();
         final Point2D restCenter = GeoUtil.center2D(glyphBox);
-        final Rectangle fatBox = new Rectangle(glyphBox);
-        fatBox.grow(minDx, 0);
 
         // All head-chords in staff measure
         final int left = measure.getAbscissa(HorizontalSide.LEFT, restStaff);
@@ -200,6 +202,48 @@ public class RestInter
             return (center.x > left) && (center.x <= right); // Away from left, include right
         });
 
+        // Pitch value WRT staff
+        final double restPitch = restStaff.pitchPositionOf(centroid);
+
+        // Check vertical position WRT staff, if not close to staff middle line
+        if (Math.abs(restPitch) > constants.suspiciousPitchPosition.getValue()) {
+            if (shape != Shape.WHOLE_REST) {
+                // Far rest is acceptable only when inserted between head-chords outside of staff
+                boolean yOverlap = false;
+
+                for (Inter chord : measureChords) {
+                    if (GeoUtil.yOverlap(chord.getBounds(), glyphBox) > 0) {
+                        yOverlap = true;
+
+                        break;
+                    }
+                }
+
+                if (!yOverlap) {
+                    if (glyph.isVip() || logger.isDebugEnabled()) {
+                        logger.info("Discarded isolated rest candidate glyph#{}", glyph.getId());
+                    }
+
+                    return null; // Failure
+                }
+            } else {
+                // Special case for WHOLE_REST: there should be no neighbor chord at all
+                for (Inter chord : measureChords) {
+                    if (GeoUtil.yOverlap(chord.getBounds(), glyphBox) > 0) {
+                        if (glyph.isVip() || logger.isDebugEnabled()) {
+                            logger.info("Discarded isolated rest candidate glyph#{}", glyph.getId());
+                        }
+
+                        return null; // Failure
+                    }
+                }
+            }
+        }
+
+        // Check horizontal position WRT head-chords
+        final Rectangle fatBox = new Rectangle(glyphBox);
+        fatBox.grow(minDx, 0);
+
         for (Inter chord : measureChords) {
             if (fatBox.intersects(chord.getBounds())) {
                 double dx = chord.getCenter2D().getX() - restCenter.getX();
@@ -213,9 +257,6 @@ public class RestInter
                 }
             }
         }
-
-        // Pitch value WRT staff
-        final double restPitch = restStaff.pitchPositionOf(centroid);
 
         RestInter restInter = new RestInter(glyph, shape, grade, restStaff, restPitch);
         restStaff.addNote(restInter);
