@@ -322,6 +322,9 @@ As of this writing (Dec 2026), we have:
 | zh    | Simplified Chinese  | [tangrong486]      | ??? 
 | zh_TW | Traditional Chinese | [Lucas0623z]       | Yuexuan Zhang 
 
+[Lucas0623z] also proofread existing translations: the Simplified Chinese texts were refined,
+and lost arguments, duplicated keys and leftovers were fixed in German, Finnish, French and Romanian
+(pull requests #1191 and #1198).
 
 
 ## Use of Weblate
