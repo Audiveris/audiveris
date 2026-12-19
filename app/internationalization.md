@@ -324,8 +324,117 @@ As of this writing (Dec 2026), we have:
 
 
 
-## Use of Weblate (part to be provided by Lucas)
-## CheckTranslations tool (idem)
+## Use of Weblate
+
+The translations are edited on Hosted Weblate:
+<https://hosted.weblate.org/projects/audiveris/>
+
+Weblate reads and writes the `.properties` files of the Audiveris repository
+(branch `development`, Java `.properties` format, UTF-8).
+There is one Weblate component per resource bundle (for example `GlobalMessages`, `EditorMenu`
+or `OmrGui`), plus `args4j-messages` for the command line, and a `glossary`.
+English is the source of every component.
+
+### Rules
+
+| What                                                  | Where                                       |
+| :--                                                   | :--                                         |
+| Keys (left of `=`): create, rename, delete            | Audiveris repository only, never in Weblate |
+| English values (the source texts)                     | Audiveris repository                        |
+| Values of the other languages (the translations)      | Weblate only, never directly in Git         |
+
+There is no exception, not even for a mechanical change such as adding `{1}` to a message in
+all languages.
+When many translations must change at once, a Weblate administrator can do a bulk replace.
+
+### For translators
+
+1. Open the project page and sign in (a GitHub login works).
+2. Choose a language, then a component.
+   Untranslated strings and strings flagged "Needs editing" come first.
+3. Type the translation and save. Reviewers approve the translations afterwards.
+4. Use the `glossary` component for the common vocabulary (staff, slot, stem, beam, ...).
+
+Points to watch:
+
+- **Placeholders** such as `{0}`, `{1}` or `%s` must be kept, with the same numbers.
+  They can be moved within the sentence. Weblate flags missing or extra ones.
+- **Apostrophes**: write a plain apostrophe `'` in every component,
+  except in `args4j-messages` where it must be doubled `''`,
+  because this bundle is passed as is to `java.text.MessageFormat`.
+- **Strings which are not translatable** (icons, shortcuts, URLs, technical identifiers)
+  are flagged read-only in Weblate. Leave them as they are.
+- For a new language, ask a Weblate administrator: the language is added in Weblate
+  and its files are created automatically.
+
+### For developers
+
+To add or change an English text:
+
+1. Edit the English `.properties` file in the repository (new key, new or modified value).
+2. Push. A webhook (`https://hosted.weblate.org/hooks/github/`) tells Weblate,
+   which shows the new keys as untranslated strings in each language.
+3. When only an English value is changed (for example to add a `{1}` argument),
+   the translations that lack it are flagged in Weblate and the translators fix them.
+
+A key which is removed from the English file is removed from the translations by Weblate.
+A key which is renamed is seen as a new, untranslated key:
+the translators must translate it again, unless an administrator copies the old translations.
+
+### From Weblate back to the repository
+
+1. A translator saves a translation in Weblate.
+2. About 24 hours after the last edit, Weblate commits it
+   and pushes it to a branch of a fork of the repository (it does not push to `Audiveris` itself).
+3. A pull request from that branch to `development` is opened by a Weblate administrator
+   and merged like any other.
+4. Weblate then pulls `development` again.
+
+Weblate rewrites each translation file it touches from the aligned form `key   = value`
+to `key=value`, so such a pull request can show a large diff.
+`git diff -w` shows the real changes.
+
+Weblate merges `development` into its own branch (it does not rebase),
+so its history only grows and its pushes are always fast-forward.
+A conflict can only happen when the same translation file is modified both in Git and in Weblate,
+which the rules above avoid.
+When a conflict occurs anyway, translators can keep working in Weblate
+while an administrator solves it.
+
+## CheckTranslations tool
+
+`CheckTranslations` is a developer utility that reports on the translations
+found in the `.properties` files.
+It only reads the files and never modifies them.
+By default it always exits with status 0, so that it cannot break a build.
+
+It depends only on the JDK, so it can be run directly from its source file:
+
+```sh
+java app/src/main/java/org/audiveris/omr/misc/CheckTranslations.java [options] [folder]
+```
+
+Options:
+
+| Option                  | Meaning
+| :--                     | :--
+| `--locales=zh,zh_TW`    | Check only these locales (default: all locales found)
+| `--details`             | List each missing key, and each value identical to English
+| `--markdown=report.md`  | Also write the report as a Markdown file, for example to paste into an issue
+| `--strict`              | Exit with status 1 if any error is found
+
+For each base (English) file and each locale, the report gives:
+
+- the translation coverage, counting only the keys which need a translation
+  (icons, shortcuts, URLs and pure `${...}` references are left aside),
+- the missing keys, and the keys that no longer exist in the English file,
+- the **errors**, which break or lose information at runtime:
+  invalid `MessageFormat` patterns, arguments (`{0}`...) or `String.format` specifiers (`%s`...)
+  that differ from the English value, a byte order mark, invalid UTF-8,
+  a translated file without its English file,
+- the **warnings**, which are suspicious but may be legitimate:
+  different `${...}` references or HTML tags, several mnemonic markers, duplicated keys,
+  obsolete keys, mistyped arguments such as `{0]`.
 
 
 
