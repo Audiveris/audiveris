@@ -1089,7 +1089,7 @@
         <stem default-y="14">up</stem>
         <staff>1</staff>
         <notations>
-          <slur type="start" number="1" placement="above" default-x="15" default-y="21" bezier-x="29" bezier-y="20"></slur>
+          <slur type="start" number="1" placement="above" default-x="15" default-y="21" bezier-x="30" bezier-y="20"></slur>
         </notations>
       </note>
       <note default-x="119">
@@ -1189,7 +1189,7 @@
         <stem default-y="-55">down</stem>
         <staff>1</staff>
         <notations>
-          <slur type="stop" number="1" default-x="10" default-y="6" bezier-x="-21" bezier-y="31"></slur>
+          <slur type="stop" number="1" default-x="10" default-y="0" bezier-x="-15" bezier-y="36"></slur>
           <slur type="start" number="1" placement="below" default-x="10" default-y="-52" bezier-x="10" bezier-y="1"></slur>
         </notations>
       </note>
@@ -1418,6 +1418,10 @@
         <stem default-y="-57">down</stem>
         <staff>1</staff>
         <beam number="1">begin</beam>
+        <notations>
+          <slur type="start" number="1" placement="above" default-x="9" default-y="-1" bezier-x="36" bezier-y="24"></slur>
+          <slur type="continue" number="1" default-x="175" default-y="9" bezier-x="-39" bezier-y="19"></slur>
+        </notations>
       </note>
       <note default-x="43">
         <pitch>
@@ -1587,6 +1591,8 @@
         <staff>1</staff>
         <beam number="1">begin</beam>
         <notations>
+          <slur type="continue" number="1" placement="above" default-x="-59" default-y="39" bezier-x2="21" bezier-y2="15"></slur>
+          <slur type="stop" number="1" default-x="9" default-y="38" bezier-x="-21" bezier-y="14"></slur>
           <tied type="stop"></tied>
         </notations>
       </note>

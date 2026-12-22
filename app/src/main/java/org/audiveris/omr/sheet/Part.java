@@ -572,8 +572,12 @@ public class Part
     // getCrossSlurLinks //
     //-------------------//
     /**
-     * Retrieve possible links between the orphan slurs at the beginning of this part
+     * Retrieve possible links between the slurs at the beginning of this part
      * and the orphan slurs at the end of the provided preceding part.
+     * <p>
+     * At the beginning of a part, a slur is a candidate either when it is an orphan on its
+     * LEFT side, or when it is connected on its LEFT side to a head at the very beginning of
+     * the system (the slur, broken by the system break, resumes its course on this head).
      * <p>
      * Important: Nothing is written in slurs yet, only in links map.
      * <p>
@@ -594,16 +598,18 @@ public class Part
         // Links: Slur -> prevSlur
         Map<SlurInter, SlurInter> links = new LinkedHashMap<>();
 
-        // Orphans slurs at the beginning of the current system part
-        List<SlurInter> orphans = getSlurs(SlurInter.isBeginningOrphan);
-        Collections.sort(orphans, SlurInter.verticalComparator);
+        // Slurs at the beginning of the current system part, either orphan on their LEFT
+        // side, or connected to the very first note of the part
+        List<SlurInter> beginners = getSlurs(
+                SlurInter.isBeginningOrphan.or(SlurInter.isBeginningLinked));
+        Collections.sort(beginners, SlurInter.verticalComparator);
 
         List<SlurInter> precedingOrphans = precedingPart.getSlurs(SlurInter.isEndingOrphan);
         Collections.sort(precedingOrphans, SlurInter.verticalComparator);
 
         // Connect the orphans as much as possible
         SlurLoop:
-        for (SlurInter slur : orphans) {
+        for (SlurInter slur : beginners) {
             for (SlurInter prevSlur : precedingOrphans) {
                 if (slur.isVip() || prevSlur.isVip()) {
                     logger.info("VIP cross test prevSlur:{} slur:{}", prevSlur, slur);

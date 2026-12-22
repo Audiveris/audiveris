@@ -242,9 +242,12 @@ public class Page
     // connectOrphanSlurs //
     //--------------------//
     /**
-     * Within the systems of this page, retrieve the connections between the orphan
-     * slurs at the beginning of each system and the orphan slurs at the end of the
-     * previous system if any.
+     * Within the systems of this page, retrieve the connections between the slurs at the
+     * beginning of each system and the orphan slurs at the end of the previous system if any.
+     * <p>
+     * A slur at the beginning of a system is a candidate whether its LEFT side is orphan or
+     * is connected to the very first note of the system, in the latter case the slur resumes,
+     * on this note, the course of the slur orphaned at the end of the previous system.
      * <p>
      * Orphan slurs that don't connect (and are not manual) are removed from their SIG.
      */

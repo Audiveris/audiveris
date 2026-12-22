@@ -12,11 +12,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-12-03</encoding-date>
+      <encoding-date>2026-12-07</encoding-date>
     </encoding>
-    <source>C:\cygwin64\tmp\xml-export-17425192693489337498\zizi.png</source>
+    <source>C:\Users\Mihai\AppData\Local\Temp\xml-export-16681586230140883094\zizi.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">C:\cygwin64\tmp\xml-export-17425192693489337498\zizi.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\Users\Mihai\AppData\Local\Temp\xml-export-16681586230140883094\zizi.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1 2</miscellaneous-field>
     </miscellaneous>
   </identification>
