@@ -571,6 +571,11 @@ public class ChordNameInter
     {
         final Point wordCenter = getCenter();
         final MeasureStack stack = system.getStackAt(wordCenter);
+
+        if (stack == null) {
+            return null; // Word located outside of any measure
+        }
+
         final AbstractChordInter chordBelow = stack.getStandardChordBelow(wordCenter, getBounds());
 
         if (chordBelow == null) {
