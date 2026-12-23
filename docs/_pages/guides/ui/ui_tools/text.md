@@ -334,4 +334,4 @@ This word is the `BeatUnit` word.
 
 Editing the metronome is detailed in this [specific section](../../specific/metronome.md#manual-editing).
 
-[^MS]: Combining `M` (monospaced) and `S` (serif) could produce a font like "Courier New," but the result is unsatisfactory. Therefore, in "MS" the `M` is ignored in favor of the `S`.
+[^MS]: Combining `M` (monospaced) and `S` (serif) could produce a font like "Courier New", but the result is unsatisfactory. Therefore, in "MS" the `M` is ignored in favor of the `S`.
