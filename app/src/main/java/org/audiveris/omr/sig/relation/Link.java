@@ -27,6 +27,7 @@ import org.audiveris.omr.sig.inter.Inter;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Set;
 
 /**
  * Seen from an Inter instance, class <code>Link</code> describes a <b>potential</b> relation
@@ -88,6 +89,9 @@ public class Link
     /**
      * Add the relation between the provided inter and the partner, unless an instance
      * of the same relation class already exists between them.
+     * <p>
+     * For an octave shift, the existing relation must also be on the same side, since a shift
+     * that starts and stops on the same chord is linked to this chord on both sides.
      *
      * @param inter the provided inter
      * @return true if the relation was actually added
@@ -99,8 +103,43 @@ public class Link
         final Inter target = outgoing ? partner : inter;
 
         if (!source.isRemoved() && !target.isRemoved()) {
-            if (null == sig.getRelation(source, target, relation.getClass())) {
+            if (!existsIn(sig, source, target)) {
                 return sig.addEdge(source, target, relation);
+            }
+        }
+
+        return false;
+    }
+
+    //----------//
+    // existsIn //
+    //----------//
+    /**
+     * Tell whether the sig already holds a relation of the same class between source and
+     * target, and on the same side for an octave shift.
+     *
+     * @param sig    the containing sig
+     * @param source the relation source
+     * @param target the relation target
+     * @return true if such relation exists
+     */
+    private boolean existsIn (SIGraph sig,
+                              Inter source,
+                              Inter target)
+    {
+        final Set<Relation> edges = sig.getAllEdges(source, target);
+
+        if (edges != null) {
+            for (Relation rel : edges) {
+                if (relation.getClass().isInstance(rel)) {
+                    if (relation instanceof OctaveShiftChordRelation osRel
+                            && osRel.getSide() != null
+                            && osRel.getSide() != ((OctaveShiftChordRelation) rel).getSide()) {
+                        continue;
+                    }
+
+                    return true;
+                }
             }
         }
 
