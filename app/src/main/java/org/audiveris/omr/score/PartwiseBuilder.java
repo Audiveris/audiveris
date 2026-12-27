@@ -1775,6 +1775,35 @@ public class PartwiseBuilder
         }
     }
 
+    //--------------------//
+    // processGraceChords //
+    //--------------------//
+    /**
+     * Process the grace chord(s), if any, linked to the provided chord on the provided side.
+     *
+     * @param chord the standard chord
+     * @param side  LEFT for graces before the chord, RIGHT for graces after the chord
+     */
+    private void processGraceChords (AbstractChordInter chord,
+                                     HorizontalSide side)
+    {
+        if (chord instanceof HeadChordInter headChord) {
+            SmallChordInter small = headChord.getGraceChord(side);
+
+            if (small != null) {
+                BeamGroupInter group = small.getBeamGroup();
+
+                if (group != null) {
+                    for (AbstractChordInter ch : group.getChords()) {
+                        processChord(ch);
+                    }
+                } else {
+                    processChord(small);
+                }
+            }
+        }
+    }
+
     //------------//
     // processKey //
     //------------//
@@ -2172,24 +2201,13 @@ public class PartwiseBuilder
                             wedgeIters.push(timeOffset);
 
                             // Grace chord(s) before this chord?
-                            if (chord instanceof HeadChordInter headChord) {
-                                SmallChordInter small = headChord.getGraceChord();
-
-                                if (small != null) {
-                                    BeamGroupInter group = small.getBeamGroup();
-
-                                    if (group != null) {
-                                        for (AbstractChordInter ch : group.getChords()) {
-                                            processChord(ch);
-                                        }
-                                    } else {
-                                        processChord(small);
-                                    }
-                                }
-                            }
+                            processGraceChords(chord, LEFT);
 
                             // Delegate to the chord children directly
                             processChord(chord);
+
+                            // Grace chord(s) after this chord?
+                            processGraceChords(chord, RIGHT);
                             timeCounter = timeCounter.plus(chord.getDuration());
                         }
                     }

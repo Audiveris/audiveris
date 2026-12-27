@@ -44,7 +44,6 @@ import org.audiveris.omr.sig.relation.ChordGraceRelation;
 import org.audiveris.omr.sig.relation.Link;
 import org.audiveris.omr.sig.relation.Relation;
 import org.audiveris.omr.sig.relation.SlurHeadRelation;
-import org.audiveris.omr.util.HorizontalSide;
 import org.audiveris.omr.util.Translator;
 
 import org.slf4j.Logger;
@@ -186,19 +185,17 @@ public class SymbolsLinker
             }
 
             try {
-                // Check indirect relation: grace-head <- slur <- chord-head
+                // Check indirect relation: grace-head <- slur -> chord-head
                 for (Inter interNote : smallChord.getNotes()) {
                     for (Relation rel : sig.getRelations(interNote, SlurHeadRelation.class)) {
                         final SlurHeadRelation shRel = (SlurHeadRelation) rel;
-                        if (shRel.getSide() == HorizontalSide.LEFT) {
-                            final SlurInter slur = (SlurInter) sig.getOppositeInter(interNote, rel);
-                            final HeadInter head = slur.getHead(HorizontalSide.RIGHT);
+                        final SlurInter slur = (SlurInter) sig.getOppositeInter(interNote, rel);
+                        final HeadInter head = slur.getHead(shRel.getSide().opposite());
 
-                            if (head != null) {
-                                final HeadChordInter ch = head.getChord();
-                                sig.addEdge(ch, smallChord, new ChordGraceRelation());
-                                continue SmallLoop;
-                            }
+                        if ((head != null) && !head.getShape().isSmallHead()) {
+                            final HeadChordInter ch = head.getChord();
+                            sig.addEdge(ch, smallChord, new ChordGraceRelation());
+                            continue SmallLoop;
                         }
                     }
                 }

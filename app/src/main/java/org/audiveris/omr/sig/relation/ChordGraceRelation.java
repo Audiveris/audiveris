@@ -29,7 +29,7 @@ import javax.xml.bind.annotation.XmlRootElement;
 
 /**
  * Class <code>ChordGraceRelation</code> represents a direct relation between a head-chord and
- * a preceding grace note.
+ * a grace note, which can precede or follow the head-chord.
  * <p>
  * This direct relation is useful when we work with whole-glyph grace notes or when there is no
  * slur between grace and head-chord.

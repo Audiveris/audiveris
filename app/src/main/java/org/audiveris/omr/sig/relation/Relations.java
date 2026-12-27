@@ -39,7 +39,6 @@ import org.audiveris.omr.sig.inter.EndingInter;
 import org.audiveris.omr.sig.inter.FermataInter;
 import org.audiveris.omr.sig.inter.FingeringInter;
 import org.audiveris.omr.sig.inter.FlagInter;
-import org.audiveris.omr.sig.inter.GraceChordInter;
 import org.audiveris.omr.sig.inter.HeadChordInter;
 import org.audiveris.omr.sig.inter.HeadInter;
 import org.audiveris.omr.sig.inter.Inter;
@@ -57,6 +56,7 @@ import org.audiveris.omr.sig.inter.RepeatDotInter;
 import org.audiveris.omr.sig.inter.RestInter;
 import org.audiveris.omr.sig.inter.SentenceInter;
 import org.audiveris.omr.sig.inter.SlurInter;
+import org.audiveris.omr.sig.inter.SmallChordInter;
 import org.audiveris.omr.sig.inter.SmallFlagInter;
 import org.audiveris.omr.sig.inter.StaffBarlineInter;
 import org.audiveris.omr.sig.inter.StemInter;
@@ -162,7 +162,7 @@ public abstract class Relations
 
         map(HeadChordInter.class, ChordArpeggiatoRelation.class, ArpeggiatoInter.class);
         map(HeadChordInter.class, ChordArticulationRelation.class, ArticulationInter.class);
-        map(HeadChordInter.class, ChordGraceRelation.class, GraceChordInter.class);
+        map(HeadChordInter.class, ChordGraceRelation.class, SmallChordInter.class);
         map(HeadChordInter.class, ChordNameRelation.class, ChordNameInter.class);
         map(HeadChordInter.class, ChordOrnamentRelation.class, OrnamentInter.class);
         map(HeadChordInter.class, ChordPauseRelation.class, AbstractPauseInter.class);
