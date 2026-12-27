@@ -3774,7 +3774,11 @@ public class PartwiseBuilder
                     if ((chord != null) && (chord.getMeasure() == measure)) {
                         // We take the first note of the chord as reference
                         AbstractNoteInter refNote = (AbstractNoteInter) chord.getNotes().get(0);
-                        events.add(new TimedWedge(wedge, side, refNote, chord.getTimeOffset()));
+                        // A wedge which starts and stops on the same chord lasts until chord end
+                        final Rational offset = (side == RIGHT && wedge.getChord(LEFT) == chord)
+                                ? chord.getEndTime()
+                                : chord.getTimeOffset();
+                        events.add(new TimedWedge(wedge, side, refNote, offset));
                     }
                 }
             }

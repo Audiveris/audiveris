@@ -1996,11 +1996,16 @@ public class InterController
         }
 
         if (relation instanceof ChordWedgeRelation) {
-            // This relation is declared multi-source & single-target
+            // This relation is declared multi-source & multi-target
             // But is single source (chord) for each given horizontal side
             final AbstractChordInter chord = (AbstractChordInter) source;
             final WedgeInter wedge = (WedgeInter) target;
-            final HorizontalSide side = (chord.getCenter().x < wedge.getCenter().x) ? LEFT : RIGHT;
+            HorizontalSide side = (chord.getCenter().x < wedge.getCenter().x) ? LEFT : RIGHT;
+
+            if (wedge.getChord(side) == chord) {
+                side = side.opposite(); // Chord already linked on this side, use the other side
+            }
+
             final ChordWedgeRelation existingRel = wedge.getChordRelation(side);
 
             if (existingRel != null) {
