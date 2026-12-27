@@ -323,6 +323,9 @@ public class PartwiseBuilder
     /** Map of Tuplet numbers, reset for every Measure. */
     private final Map<TupletInter, Integer> tupletNumbers = new HashMap<>();
 
+    /** Map of numbers for the complete wedges. */
+    private final Map<WedgeInter, Integer> wedgeNumbers = new HashMap<>();
+
     /** Factory for ProxyMusic entities. */
     private final ObjectFactory factory = new ObjectFactory();
 
@@ -931,6 +934,29 @@ public class PartwiseBuilder
         logger.warn(ct.trans("no.number.for", slur));
 
         return null;
+    }
+
+    //----------------//
+    // getWedgeNumber //
+    //----------------//
+    /**
+     * Report the number which pairs the start and the stop of a wedge.
+     * An incomplete wedge gets a reserved number, so that it can't be paired with another one.
+     *
+     * @param wedge the wedge to number
+     * @return the wedge number, in the range 1 to 16
+     */
+    private int getWedgeNumber (WedgeInter wedge)
+    {
+        if (wedge.getChord(RIGHT) == null) {
+            return 15; // Start only
+        }
+
+        if (wedge.getChord(LEFT) == null) {
+            return 16; // Stop only
+        }
+
+        return wedgeNumbers.computeIfAbsent(wedge, w -> wedgeNumbers.size() % 14 + 1);
     }
 
     //---------//
@@ -3455,6 +3481,9 @@ public class PartwiseBuilder
 
             // default-x using note left side (No offset for the time being)
             pmWedge.setDefaultX(toTenths(refPoint.getX() - referenceNote.getCenterLeft().x));
+
+            // Number
+            pmWedge.setNumber(getWedgeNumber(wedge));
 
             // Everything is OK
             directionType.setWedge(pmWedge);

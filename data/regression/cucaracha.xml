@@ -1694,7 +1694,7 @@
     <measure number="13" width="213">
       <direction placement="above">
         <direction-type>
-          <wedge type="diminuendo" spread="11" default-x="12" default-y="66"></wedge>
+          <wedge type="diminuendo" number="1" spread="11" default-x="12" default-y="66"></wedge>
         </direction-type>
         <staff>2</staff>
       </direction>
@@ -1714,7 +1714,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" spread="0" default-x="-11"></wedge>
+          <wedge type="stop" number="1" spread="0" default-x="-11"></wedge>
         </direction-type>
         <staff>2</staff>
       </direction>
