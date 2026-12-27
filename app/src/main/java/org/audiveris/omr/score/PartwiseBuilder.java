@@ -2376,7 +2376,7 @@ public class PartwiseBuilder
 
                 if (!current.measure.isDummy()) {
                     // Grace?
-                    if (isFirstInChord && note.getShape().isSmallHead()) {
+                    if (note.getShape().isSmallHead()) {
                         Grace grace = factory.createGrace();
                         current.pmNote.setGrace(grace);
 
