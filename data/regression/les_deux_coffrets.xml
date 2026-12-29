@@ -1682,12 +1682,6 @@
           </articulations>
         </notations>
       </note>
-      <direction>
-        <direction-type>
-          <wedge type="stop" spread="18" default-x="22"></wedge>
-        </direction-type>
-        <staff>1</staff>
-      </direction>
       <note default-x="214">
         <pitch>
           <step>F</step>
@@ -1804,6 +1798,12 @@
         <type>quarter</type>
         <staff>2</staff>
       </note>
+      <direction>
+        <direction-type>
+          <wedge type="stop" spread="18" default-x="22"></wedge>
+        </direction-type>
+        <staff>1</staff>
+      </direction>
     </measure>
     <!--=======================================================-->
     <measure number="4" width="358">
