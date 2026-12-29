@@ -110,21 +110,23 @@ public class SmallChordInter
     @Override
     public Voice getVoice ()
     {
-        AbstractChordInter lastChord = this;
+        List<AbstractChordInter> chords = List.of(this);
 
-        // If grouped via a beam, only the righ-most cue chord is linked to a standard chord
+        // If grouped via a beam, only one small chord of the group is linked to a standard chord:
+        // the right-most one, or the left-most one for a slurred group after its standard chord
         final BeamGroupInter beamGroup = getBeamGroup();
         if (beamGroup != null) {
-            final List<AbstractChordInter> siblings = beamGroup.getChords();
-            lastChord = siblings.get(siblings.size() - 1);
+            chords = beamGroup.getChords();
         }
 
-        for (Relation rel : sig.getRelations(lastChord, ChordGraceRelation.class)) {
-            AbstractChordInter stdChord = (AbstractChordInter) sig.getOppositeInter(lastChord, rel);
-            if (stdChord instanceof SmallChordInter) {
-                continue; // Safer
+        for (AbstractChordInter chord : chords) {
+            for (Relation rel : sig.getRelations(chord, ChordGraceRelation.class)) {
+                AbstractChordInter stdChord = (AbstractChordInter) sig.getOppositeInter(chord, rel);
+                if (stdChord instanceof SmallChordInter) {
+                    continue; // Safer
+                }
+                return stdChord.getVoice();
             }
-            return stdChord.getVoice();
         }
 
         return null;

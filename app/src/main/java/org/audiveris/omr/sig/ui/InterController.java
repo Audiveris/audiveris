@@ -85,6 +85,7 @@ import org.audiveris.omr.sig.inter.WordInter;
 import org.audiveris.omr.sig.relation.AugmentationRelation;
 import org.audiveris.omr.sig.relation.BarConnectionRelation;
 import org.audiveris.omr.sig.relation.BeamStemRelation;
+import org.audiveris.omr.sig.relation.ChordGraceRelation;
 import org.audiveris.omr.sig.relation.ChordWedgeRelation;
 import org.audiveris.omr.sig.relation.Containment;
 import org.audiveris.omr.sig.relation.FlagStemRelation;
@@ -2045,6 +2046,14 @@ public class InterController
                             toRemove.remove(mirrorRel);
                         }
                     }
+                }
+
+                // Specific case of (single target) grace chord:
+                // We allow a chord source to have one grace chord on each side
+                if (relation instanceof ChordGraceRelation) {
+                    final int x = source.getCenter().x;
+                    final boolean before = target.getCenter().x < x;
+                    toRemove.removeIf(rel -> (sig.getEdgeTarget(rel).getCenter().x < x) != before);
                 }
             }
         }
