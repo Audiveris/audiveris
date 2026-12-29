@@ -121,8 +121,9 @@ public class OctaveShiftChordRelation
     @Override
     public boolean isSingleTarget ()
     {
-        // A target chord can be linked to at most one octave shift.
-        return true;
+        // Generally, a target chord can be linked to one octave shift.
+        // Except when the octave shift is limited to a chord which is both the start and the stop
+        return false;
     }
 
     //---------//

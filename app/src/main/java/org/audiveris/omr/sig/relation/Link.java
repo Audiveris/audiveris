@@ -23,6 +23,7 @@ package org.audiveris.omr.sig.relation;
 
 import org.audiveris.omr.sig.SIGraph;
 import org.audiveris.omr.sig.inter.Inter;
+import org.audiveris.omr.sig.inter.OctaveShiftInter;
 import org.audiveris.omr.sig.inter.WedgeInter;
 
 import java.util.Collections;
@@ -104,9 +105,13 @@ public class Link
         final Inter target = outgoing ? partner : inter;
 
         if (!source.isRemoved() && !target.isRemoved()) {
-            final boolean linked = (relation instanceof ChordWedgeRelation cwRel)
-                    ? ((WedgeInter) target).getChord(cwRel.getSide()) == source
-                    : sig.getRelation(source, target, relation.getClass()) != null;
+            final boolean linked = switch (relation) {
+                case ChordWedgeRelation rel -> //
+                        ((WedgeInter) target).getChord(rel.getSide()) == source;
+                case OctaveShiftChordRelation rel -> //
+                        ((OctaveShiftInter) source).getChord(rel.getSide()) == target;
+                default -> sig.getRelation(source, target, relation.getClass()) != null;
+            };
 
             if (!linked) {
                 return sig.addEdge(source, target, relation);
@@ -137,9 +142,9 @@ public class Link
         if (edges != null) {
             for (Relation rel : edges) {
                 if (relation.getClass().isInstance(rel)) {
-                    if (relation instanceof OctaveShiftChordRelation osRel
-                            && osRel.getSide() != null
-                            && osRel.getSide() != ((OctaveShiftChordRelation) rel).getSide()) {
+                    if (relation instanceof OctaveShiftChordRelation osRel && osRel
+                            .getSide() != null && osRel
+                                    .getSide() != ((OctaveShiftChordRelation) rel).getSide()) {
                         continue;
                     }
 

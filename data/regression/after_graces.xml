@@ -10,11 +10,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-12-27</encoding-date>
+      <encoding-date>2026-12-29</encoding-date>
     </encoding>
-    <source>/tmp/xml-export-ag/after_graces.png</source>
+    <source>C:\cygwin64\tmp\xml-export-2562777765676854585\after_graces.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">/tmp/xml-export-ag/after_graces.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\cygwin64\tmp\xml-export-2562777765676854585\after_graces.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1</miscellaneous-field>
     </miscellaneous>
   </identification>
@@ -307,7 +307,7 @@
         <type>half</type>
         <stem default-y="5">up</stem>
         <notations>
-          <slur type="start" number="1" placement="below" default-x="5" default-y="-41" bezier-x="31" bezier-y="-14"></slur>
+          <slur type="start" number="1" placement="below" default-x="6" default-y="-42" bezier-x="26" bezier-y="-11"></slur>
         </notations>
       </note>
       <note default-x="105">
@@ -321,7 +321,7 @@
         <stem default-y="-9">up</stem>
         <beam number="1">begin</beam>
         <notations>
-          <slur type="stop" number="1" default-x="4" default-y="-38" bezier-x="-30" bezier-y="-16"></slur>
+          <slur type="stop" number="1" default-x="1" default-y="-41" bezier-x="-26" bezier-y="-11"></slur>
         </notations>
       </note>
       <note default-x="126">

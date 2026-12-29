@@ -10,11 +10,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-12-28</encoding-date>
+      <encoding-date>2026-12-29</encoding-date>
     </encoding>
-    <source>/tmp/xml-export-10070923216142535383/one_chord_wedges.png</source>
+    <source>C:\cygwin64\tmp\xml-export-5990270106986256926\one_chord_wedges.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">/tmp/xml-export-10070923216142535383/one_chord_wedges.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\cygwin64\tmp\xml-export-5990270106986256926\one_chord_wedges.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1</miscellaneous-field>
     </miscellaneous>
   </identification>
@@ -77,7 +77,7 @@
       </attributes>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" spread="0" default-x="-13" default-y="-69"></wedge>
+          <wedge type="crescendo" number="1" spread="0" default-x="-13" default-y="-69"></wedge>
         </direction-type>
       </direction>
       <note default-x="87">
@@ -92,7 +92,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" spread="13" default-x="25"></wedge>
+          <wedge type="stop" number="1" spread="13" default-x="25"></wedge>
         </direction-type>
       </direction>
       <note default-x="219">
@@ -140,7 +140,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="diminuendo" spread="13" default-x="-15" default-y="-70"></wedge>
+          <wedge type="diminuendo" number="2" spread="13" default-x="-15" default-y="-70"></wedge>
         </direction-type>
       </direction>
       <note default-x="192">
@@ -155,7 +155,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" spread="0" default-x="23"></wedge>
+          <wedge type="stop" number="2" spread="0" default-x="23"></wedge>
         </direction-type>
       </direction>
       <barline location="right">
