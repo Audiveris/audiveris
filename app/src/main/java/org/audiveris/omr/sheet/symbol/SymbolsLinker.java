@@ -163,7 +163,8 @@ public class SymbolsLinker
     /**
      * Link grace chords at their standard chord with a ChordGraceRelation.
      * <p>
-     * This applies only to the right-most chord of a grace group.
+     * This applies to the right-most chord of a grace group.
+     * For a group which follows its standard chord, the slur can end on its left-most chord.
      */
     private void linkGraces ()
     {
@@ -176,26 +177,36 @@ public class SymbolsLinker
             }
 
             // If part of a beam group, focus only on the right-most small chord
+            SmallChordInter firstChord = smallChord;
             final BeamGroupInter beamGroup = smallChord.getBeamGroup();
             if (beamGroup != null) {
                 final List<AbstractChordInter> siblings = beamGroup.getChords();
-                if (!siblings.isEmpty() && (smallChord != siblings.get(siblings.size() - 1))) {
-                    continue;
+                if (!siblings.isEmpty()) {
+                    if (smallChord != siblings.get(siblings.size() - 1)) {
+                        continue;
+                    }
+
+                    firstChord = (SmallChordInter) siblings.get(0);
                 }
             }
 
             try {
                 // Check indirect relation: grace-head <- slur -> chord-head
-                for (Inter interNote : smallChord.getNotes()) {
-                    for (Relation rel : sig.getRelations(interNote, SlurHeadRelation.class)) {
-                        final SlurHeadRelation shRel = (SlurHeadRelation) rel;
-                        final SlurInter slur = (SlurInter) sig.getOppositeInter(interNote, rel);
-                        final HeadInter head = slur.getHead(shRel.getSide().opposite());
+                for (SmallChordInter graceChord : List.of(smallChord, firstChord)) {
+                    for (Inter interNote : graceChord.getNotes()) {
+                        for (Relation rel : sig.getRelations(interNote, SlurHeadRelation.class)) {
+                            final SlurHeadRelation shRel = (SlurHeadRelation) rel;
+                            final SlurInter slur = (SlurInter) sig.getOppositeInter(interNote, rel);
+                            final HeadInter head = slur.getHead(shRel.getSide().opposite());
 
-                        if ((head != null) && !head.getShape().isSmallHead()) {
-                            final HeadChordInter ch = head.getChord();
-                            sig.addEdge(ch, smallChord, new ChordGraceRelation());
-                            continue SmallLoop;
+                            // Via the left-most chord, only a grace which follows its standard chord
+                            if ((head != null) && !head.getShape().isSmallHead()
+                                    && ((graceChord == smallChord) || (head.getCenter().x
+                                            < interNote.getCenter().x))) {
+                                final HeadChordInter ch = head.getChord();
+                                sig.addEdge(ch, graceChord, new ChordGraceRelation());
+                                continue SmallLoop;
+                            }
                         }
                     }
                 }
