@@ -216,6 +216,7 @@ import org.audiveris.proxymusic.TiedType;
 import org.audiveris.proxymusic.Time;
 import org.audiveris.proxymusic.TimeModification;
 import org.audiveris.proxymusic.TimeSymbol;
+import org.audiveris.proxymusic.Transpose;
 import org.audiveris.proxymusic.Tuplet;
 import org.audiveris.proxymusic.TypedText;
 import org.audiveris.proxymusic.Unpitched;
@@ -296,6 +297,9 @@ public class PartwiseBuilder
 
     /** Maximum level number. */
     private static final int MAX_LEVEL_NUMBER = 16;
+
+    /** Diatonic steps for each number of semitones within an octave. */
+    private static final int[] DIATONIC_STEPS = { 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6 };
 
     //~ Instance fields ----------------------------------------------------------------------------
 
@@ -2105,6 +2109,11 @@ public class PartwiseBuilder
                     // TODO
                     ///processTime(4,4,null);
                 }
+
+                // Transposing instrument?
+                if (isScoreFirstMeasure) {
+                    processTransposition(current.logicalPart.getTransposition());
+                }
             }
 
             // Clefs may be inserted further down the measure
@@ -3347,6 +3356,36 @@ public class PartwiseBuilder
 
         final List<Time> times = getAttributes().getTime();
         times.add(time);
+    }
+
+    //----------------------//
+    // processTransposition //
+    //----------------------//
+    /**
+     * Export the transposition of the current part.
+     *
+     * @param semitones number of semitones from written to sounding pitch, perhaps null
+     */
+    private void processTransposition (Integer semitones)
+    {
+        if (semitones == null || semitones == 0) {
+            return;
+        }
+
+        // MusicXML wants the octaves apart from the remaining interval
+        final int octaves = semitones / 12;
+        final int chromatic = semitones % 12;
+        final int diatonic = Integer.signum(chromatic) * DIATONIC_STEPS[Math.abs(chromatic)];
+
+        final Transpose transpose = factory.createTranspose();
+        transpose.setDiatonic(BigInteger.valueOf(diatonic));
+        transpose.setChromatic(BigDecimal.valueOf(chromatic));
+
+        if (octaves != 0) {
+            transpose.setOctaveChange(BigInteger.valueOf(octaves));
+        }
+
+        getAttributes().getTranspose().add(transpose);
     }
 
     //---------------//

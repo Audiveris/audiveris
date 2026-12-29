@@ -67,6 +67,7 @@ import java.util.EnumMap;
 import java.util.HashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 
 import javax.swing.DefaultCellEditor;
@@ -705,7 +706,8 @@ public class LogicalPartsEditor
         Staves(25),
         Name(80),
         Abbrev(30),
-        Midi(170);
+        Midi(170),
+        Transposition(40);
 
         public final int width; // Minimum column width
 
@@ -888,6 +890,7 @@ public class LogicalPartsEditor
                 case Name -> logical.getName();
                 case Abbrev -> logical.getAbbreviation();
                 case Midi -> getProgramList(logical);
+                case Transposition -> logical.getTransposition();
             };
         }
 
@@ -951,6 +954,21 @@ public class LogicalPartsEditor
                         logger.debug("newMidi: {}", newMidi);
                         logical.setMidiProgram(newProgram);
                         setModified(true);
+                    }
+                }
+                case Transposition -> {
+                    final String str = ((String) value).trim();
+
+                    try {
+                        final Integer newTransposition = str.isEmpty() ? null
+                                : Integer.valueOf(str);
+
+                        if (!Objects.equals(newTransposition, logical.getTransposition())) {
+                            logical.setTransposition(newTransposition);
+                            setModified(true);
+                        }
+                    } catch (NumberFormatException ex) {
+                        logger.warn("Illegal transposition value: '{}'", str);
                     }
                 }
                 case Staves -> {
