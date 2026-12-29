@@ -175,6 +175,7 @@ import org.audiveris.proxymusic.NoteheadValue;
 import org.audiveris.proxymusic.ObjectFactory;
 import org.audiveris.proxymusic.OctaveShift;
 import org.audiveris.proxymusic.Ornaments;
+import org.audiveris.proxymusic.OtherText;
 import org.audiveris.proxymusic.OverUnder;
 import org.audiveris.proxymusic.PageLayout;
 import org.audiveris.proxymusic.PageMargins;
@@ -1741,7 +1742,14 @@ public class PartwiseBuilder
             Dynamics pmDynamics = factory.createDynamics();
 
             // Precise dynamic signature
-            pmDynamics.getPOrPpOrPpp().add(getDynamicsObject(dynamics.getShape()));
+            if (dynamics.hasParentheses()) {
+                // MusicXML has no parentheses attribute for dynamics
+                final OtherText other = factory.createOtherText();
+                other.setValue("(" + dynamics.getSymbolString() + ")");
+                pmDynamics.getPOrPpOrPpp().add(factory.createDynamicsOtherDynamics(other));
+            } else {
+                pmDynamics.getPOrPpOrPpp().add(getDynamicsObject(dynamics.getShape()));
+            }
 
             // Staff?
             Staff staff = current.note.getStaff();

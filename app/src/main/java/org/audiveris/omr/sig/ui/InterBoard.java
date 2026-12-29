@@ -32,6 +32,7 @@ import org.audiveris.omr.sig.inter.AbstractNumberInter;
 import org.audiveris.omr.sig.inter.BeatUnitInter;
 import org.audiveris.omr.sig.inter.BeatUnitInter.Note;
 import org.audiveris.omr.sig.inter.ChordNameInter;
+import org.audiveris.omr.sig.inter.DynamicsInter;
 import org.audiveris.omr.sig.inter.HeadChordInter;
 import org.audiveris.omr.sig.inter.Inter;
 import org.audiveris.omr.sig.inter.LyricItemInter;
@@ -154,6 +155,9 @@ public class InterBoard
     /** To set Tie aspect for a slur. */
     private final LCheckBox tie = new LCheckBox("tie");
 
+    /** To set parentheses around a dynamics. */
+    private final LCheckBox parentheses = new LCheckBox("parentheses");
+
     /** Value or Numerator/Denominator of custom count or time. */
     private final LTextField custom = new LTextField(true, "custom");
 
@@ -208,6 +212,7 @@ public class InterBoard
         specific.setEnabled(false);
         edit.setEnabled(false);
         tie.setEnabled(false);
+        parentheses.setEnabled(false);
 
         voice.setVisible(false);
         verse.setVisible(false);
@@ -230,6 +235,7 @@ public class InterBoard
 
         edit.addActionListener(this);
         tie.addActionListener(this);
+        parentheses.addActionListener(this);
     }
 
     //~ Methods ------------------------------------------------------------------------------------
@@ -255,6 +261,8 @@ public class InterBoard
             }
         } else if ((tie.getField() == e.getSource())) {
             tieActionPerformed(e);
+        } else if (parentheses.getField() == e.getSource()) {
+            parenthesesActionPerformed(e);
         } else {
             super.actionPerformed(e); // VIP or DUMP
         }
@@ -338,6 +346,14 @@ public class InterBoard
         tiePane.add(tie.getField(), BorderLayout.EAST);
         tie.setVisible(false);
         builder.addRaw(tiePane).xyw(3, r, 1);
+
+        // Parentheses (for a DynamicsInter only)
+        final JPanel parenthesesPane = new JPanel(new BorderLayout());
+        parentheses.getLabel().setHorizontalAlignment(SwingConstants.CENTER);
+        parenthesesPane.add(parentheses.getLabel(), BorderLayout.CENTER);
+        parenthesesPane.add(parentheses.getField(), BorderLayout.EAST);
+        parentheses.setVisible(false);
+        builder.addRaw(parenthesesPane).xyw(3, r, 1);
 
         // Shape name
         builder.addRaw(shapeName.getField()).xyw(5, r, 7);
@@ -464,6 +480,7 @@ public class InterBoard
         voice.setVisible(false);
         custom.setVisible(false);
         tie.setVisible(false);
+        parentheses.setVisible(false);
 
         if (inter != null) {
             final Double cp = inter.getContextualGrade();
@@ -587,6 +604,12 @@ public class InterBoard
                     tie.setVisible(true);
                 }
 
+                case DynamicsInter dynamics -> {
+                    parentheses.getField().setSelected(dynamics.hasParentheses());
+                    parentheses.setEnabled(true);
+                    parentheses.setVisible(true);
+                }
+
                 default -> {}
             }
 
@@ -605,6 +628,18 @@ public class InterBoard
         toEnsAction.setEnabled(
                 (inter != null) && !inter.isRemoved() && (inter.getSig() != null) //
                         && (inter.getEnsemble() != null));
+    }
+
+    //----------------------------//
+    // parenthesesActionPerformed //
+    //----------------------------//
+    protected void parenthesesActionPerformed (ActionEvent e)
+    {
+        final Inter inter = getSelectedEntity();
+
+        if (!inter.isRemoved()) {
+            sheet.getInterController().toggleParentheses((DynamicsInter) inter);
+        }
     }
 
     //--------------------//
