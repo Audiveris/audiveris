@@ -397,8 +397,9 @@ public class StemBuilder
                             weight,
                             removed,
                             remain);
-                    it.remove();
                 }
+
+                it.remove();
             }
         }
     }
@@ -1204,8 +1205,12 @@ public class StemBuilder
     @Override
     public String toString ()
     {
-        return new StringBuilder("sb{").append(getTotalLength()).append(' ').append(items).append(
-                '}').toString();
+        // Nota: lengthMap may still be empty when called during items retrieval
+        return new StringBuilder("sb{") //
+                .append(lengthMap.isEmpty() ? "" : getTotalLength() + " ") //
+                .append(items) //
+                .append('}') //
+                .toString();
     }
 
     //---------------//
