@@ -397,7 +397,9 @@ public abstract class Relations
 
         // Skip existing relation, if any, between source & target
         final Relation edge = sig.getEdge(source, target);
-        if (edge != null) {
+        // NOTA: A chord can be linked to both sides of the same wedge
+        if (edge != null && !(edge instanceof ChordWedgeRelation
+                && sig.getAllEdges(source, target).size() == 1)) {
             suggestions.remove(edge.getClass());
         }
 

@@ -23,6 +23,7 @@ package org.audiveris.omr.sig.relation;
 
 import org.audiveris.omr.sig.SIGraph;
 import org.audiveris.omr.sig.inter.Inter;
+import org.audiveris.omr.sig.inter.WedgeInter;
 
 import java.util.Collections;
 import java.util.Comparator;
@@ -103,7 +104,11 @@ public class Link
         final Inter target = outgoing ? partner : inter;
 
         if (!source.isRemoved() && !target.isRemoved()) {
-            if (!existsIn(sig, source, target)) {
+            final boolean linked = (relation instanceof ChordWedgeRelation cwRel)
+                    ? ((WedgeInter) target).getChord(cwRel.getSide()) == source
+                    : sig.getRelation(source, target, relation.getClass()) != null;
+
+            if (!linked) {
                 return sig.addEdge(source, target, relation);
             }
         }
