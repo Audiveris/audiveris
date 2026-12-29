@@ -102,7 +102,7 @@ public class HeadFingeringRelation
     @Override
     public boolean isSingleTarget ()
     {
-        return true;
+        return false;
     }
 
     //---------//

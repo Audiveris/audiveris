@@ -2734,9 +2734,8 @@ public class PartwiseBuilder
                     current.pmNote.getBeam().add(pmBeam);
                 }
 
-                // Fingering?
-                final FingeringInter fingering = head.getFingering();
-                if (fingering != null) {
+                // Fingerings?
+                for (FingeringInter fingering : head.getFingerings()) {
                     final Fingering pmFingering = factory.createFingering();
                     pmFingering.setValue(fingering.getSymbolString());
                     pmFingering.setPlacement(
