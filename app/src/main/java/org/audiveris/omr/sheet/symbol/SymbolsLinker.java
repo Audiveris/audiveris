@@ -186,7 +186,9 @@ public class SymbolsLinker
                         continue;
                     }
 
-                    firstChord = (SmallChordInter) siblings.get(0);
+                    if (siblings.get(0) instanceof SmallChordInter first) {
+                        firstChord = first;
+                    }
                 }
             }
 
