@@ -475,11 +475,51 @@ public class ClustersRetriever
         return minLength;
     }
 
+    //---------------------//
+    // connectThroughCombs //
+    //---------------------//
+    /**
+     * Interconnect the provided filaments via their common combs.
+     * <p>
+     * Filaments found on the same relative line around a given filament are merged.
+     *
+     * @param filaments the filaments to interconnect
+     */
+    static void connectThroughCombs (List<StaffFilament> filaments)
+    {
+        for (StaffFilament fil : filaments) {
+            Map<Integer, FilamentComb> combs = fil.getCombs();
+
+            // Sequence of lines around the filament, indexed by relative pos
+            Map<Integer, StaffFilament> lines = new TreeMap<>();
+
+            // Loop on all combs this filament is involved in
+            // A snapshot: connectAncestors may merge filaments and add to these combs
+            for (FilamentComb comb : new ArrayList<>(combs.values())) {
+                int posPivot = comb.getIndex(fil);
+
+                for (int pos = 0; pos < comb.getCount(); pos++) {
+                    int line = pos - posPivot;
+
+                    if (line != 0) {
+                        StaffFilament f = lines.get(line);
+
+                        if (f != null) {
+                            connectAncestors(f, comb.getFilament(pos));
+                        } else {
+                            lines.put(line, comb.getFilament(pos));
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     //------------------//
     // connectAncestors //
     //------------------//
-    private void connectAncestors (StaffFilament one,
-                                   StaffFilament two)
+    private static void connectAncestors (StaffFilament one,
+                                          StaffFilament two)
     {
         StaffFilament oneAnc = (StaffFilament) one.getAncestor();
         StaffFilament twoAnc = (StaffFilament) two.getAncestor();
@@ -708,31 +748,7 @@ public class ClustersRetriever
     {
         logger.debug("Following combs network");
 
-        for (StaffFilament fil : allFilaments) {
-            Map<Integer, FilamentComb> combs = fil.getCombs();
-
-            // Sequence of lines around the filament, indexed by relative pos
-            Map<Integer, StaffFilament> lines = new TreeMap<>();
-
-            // Loop on all combs this filament is involved in
-            for (FilamentComb comb : combs.values()) {
-                int posPivot = comb.getIndex(fil);
-
-                for (int pos = 0; pos < comb.getCount(); pos++) {
-                    int line = pos - posPivot;
-
-                    if (line != 0) {
-                        StaffFilament f = lines.get(line);
-
-                        if (f != null) {
-                            connectAncestors(f, comb.getFilament(pos));
-                        } else {
-                            lines.put(line, comb.getFilament(pos));
-                        }
-                    }
-                }
-            }
-        }
+        connectThroughCombs(allFilaments);
 
         removeMergedFilaments(allFilaments);
     }
