@@ -3774,7 +3774,8 @@ public class PartwiseBuilder
                             c -> c.getStaves().contains(referenceNote.getStaff())
                                     && (c.getCenter().x > xEnd))
                     && chord.getSig().getRelations(chord, ChordWedgeRelation.class).stream()
-                            .noneMatch(r -> ((ChordWedgeRelation) r).getSide() == LEFT);
+                            .filter(r -> ((ChordWedgeRelation) r).getSide() == LEFT)
+                            .allMatch(r -> chord.getSig().getOppositeInter(chord, r) == wedge);
         }
     }
 
