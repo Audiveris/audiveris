@@ -1696,7 +1696,7 @@
         <pitch>
           <step>C</step>
           <alter>1</alter>
-          <octave>5</octave>
+          <octave>6</octave>
         </pitch>
         <duration>6</duration>
         <voice>1</voice>
@@ -1709,6 +1709,12 @@
           <fermata type="upright" default-y="10"></fermata>
         </notations>
       </note>
+      <direction placement="above">
+        <direction-type>
+          <octave-shift type="stop" number="1" size="8" default-y="21"></octave-shift>
+        </direction-type>
+        <staff>1</staff>
+      </direction>
       <backup>
         <duration>24</duration>
       </backup>
