@@ -14,11 +14,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-12-03</encoding-date>
+      <encoding-date>2026-12-07</encoding-date>
     </encoding>
-    <source>C:\Users\Mihai\AppData\Local\Temp\xml-export-13631026618890146138\les_deux_coffrets.png</source>
+    <source>C:\Users\Mihai\AppData\Local\Temp\xml-export-6333659777164897627\les_deux_coffrets.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">C:\Users\Mihai\AppData\Local\Temp\xml-export-13631026618890146138\les_deux_coffrets.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\Users\Mihai\AppData\Local\Temp\xml-export-6333659777164897627\les_deux_coffrets.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1 2 3 4</miscellaneous-field>
     </miscellaneous>
   </identification>
@@ -912,6 +912,12 @@
         <staff>1</staff>
         <beam number="1">end</beam>
       </note>
+      <direction placement="below">
+        <direction-type>
+          <wedge type="diminuendo" spread="18" default-x="-6" default-y="-85"></wedge>
+        </direction-type>
+        <staff>1</staff>
+      </direction>
       <note default-x="250">
         <pitch>
           <step>B</step>
@@ -969,8 +975,11 @@
         <staff>2</staff>
         <beam number="1">begin</beam>
         <notations>
+          <articulations>
+            <staccato placement="above" default-y="26"></staccato>
+          </articulations>
           <slur type="start" number="1" placement="above" default-x="12" default-y="0" bezier-x="20" bezier-y="17"></slur>
-          <slur type="start" number="2" placement="above" default-x="14" default-y="25" bezier-x="46" bezier-y="6"></slur>
+          <slur type="start" number="2" placement="above" default-x="-4" default-y="22" bezier-x="68" bezier-y="11"></slur>
           <slur type="start" number="3" placement="below" default-x="7" default-y="-43" bezier-x="8" bezier-y="-4"></slur>
         </notations>
       </note>
@@ -991,7 +1000,13 @@
       </note>
     </measure>
     <!--=======================================================-->
-    <measure number="2" width="312">
+    <measure number="1" width="312">
+      <direction>
+        <direction-type>
+          <wedge type="stop" spread="0" default-x="14"></wedge>
+        </direction-type>
+        <staff>1</staff>
+      </direction>
       <note default-x="14">
         <pitch>
           <step>B</step>
@@ -1024,7 +1039,7 @@
         <staff>2</staff>
         <notations>
           <slur type="stop" number="1" default-x="7" default-y="3" bezier-x="-22" bezier-y="16"></slur>
-          <slur type="stop" number="2" default-x="13" default-y="31" bezier-x="-46" bezier-y="-1"></slur>
+          <slur type="stop" number="2" default-x="13" default-y="31" bezier-x="-66" bezier-y="-1"></slur>
         </notations>
       </note>
       <note default-x="58">
@@ -1040,7 +1055,7 @@
         <beam number="1">begin</beam>
         <beam number="2">begin</beam>
         <notations>
-          <slur type="start" number="1" placement="above" default-x="6" default-y="-15" bezier-x="35" bezier-y="38"></slur>
+          <slur type="start" number="1" placement="above" default-x="6" default-y="-15" bezier-x="35" bezier-y="39"></slur>
         </notations>
       </note>
       <note default-x="82">
@@ -1205,7 +1220,7 @@
           <articulations>
             <staccato placement="above" default-y="37"></staccato>
           </articulations>
-          <slur type="stop" number="1" default-x="0" default-y="20" bezier-x="-47" bezier-y="17"></slur>
+          <slur type="stop" number="1" default-x="0" default-y="20" bezier-x="-45" bezier-y="16"></slur>
         </notations>
       </note>
     </measure>
@@ -1775,7 +1790,7 @@
         <staff>2</staff>
         <beam number="1">begin</beam>
         <notations>
-          <slur type="start" number="1" placement="above" default-x="7" default-y="2" bezier-x="8" bezier-y="8"></slur>
+          <slur type="start" number="1" placement="above" default-x="7" default-y="1" bezier-x="8" bezier-y="9"></slur>
         </notations>
       </note>
       <direction placement="above">
@@ -1799,7 +1814,7 @@
         <staff>2</staff>
         <beam number="1">end</beam>
         <notations>
-          <slur type="stop" number="1" default-x="5" default-y="6" bezier-x="-10" bezier-y="6"></slur>
+          <slur type="stop" number="1" default-x="4" default-y="6" bezier-x="-10" bezier-y="6"></slur>
         </notations>
       </note>
       <note default-x="150">
@@ -2507,7 +2522,7 @@
         <stem default-y="-27">up</stem>
         <staff>2</staff>
         <notations>
-          <tied type="start" orientation="under"></tied>
+          <slur type="start" number="2" placement="above" default-x="8" default-y="-10" bezier-x="42" bezier-y="26"></slur>
         </notations>
       </note>
     </measure>
@@ -2526,8 +2541,11 @@
         <stem default-y="9">up</stem>
         <staff>1</staff>
         <notations>
+          <articulations>
+            <staccato placement="above" default-y="13"></staccato>
+          </articulations>
           <tied type="stop"></tied>
-          <slur type="start" number="2" placement="below" default-x="-6" default-y="-31" bezier-x="-5" bezier-y="-5"></slur>
+          <slur type="start" number="3" placement="below" default-x="-6" default-y="-31" bezier-x="-5" bezier-y="-5"></slur>
         </notations>
       </note>
       <direction>
@@ -2556,8 +2574,8 @@
         <stem default-y="4">up</stem>
         <staff>1</staff>
         <notations>
-          <slur type="stop" number="3" default-x="0" default-y="9" bezier-x="-38" bezier-y="7"></slur>
-          <slur type="start" number="4" placement="above" default-x="1" default-y="10" bezier-x="12" bezier-y="-2"></slur>
+          <slur type="stop" number="4" default-x="0" default-y="9" bezier-x="-50" bezier-y="10"></slur>
+          <slur type="start" number="5" placement="above" default-x="1" default-y="10" bezier-x="12" bezier-y="-2"></slur>
         </notations>
       </note>
       <backup>
@@ -2592,8 +2610,8 @@
         <stem default-y="-73">down</stem>
         <staff>1</staff>
         <notations>
-          <slur type="start" number="5" placement="below" default-x="11" default-y="-41" bezier-x="30" bezier-y="-14"></slur>
-          <slur type="stop" number="2" default-x="-1" default-y="-39" bezier-x="-6" bezier-y="-3"></slur>
+          <slur type="start" number="6" placement="below" default-x="11" default-y="-41" bezier-x="30" bezier-y="-14"></slur>
+          <slur type="stop" number="3" default-x="-1" default-y="-39" bezier-x="-6" bezier-y="-3"></slur>
         </notations>
       </note>
       <note default-x="162">
@@ -2623,7 +2641,7 @@
         <stem default-y="-73">down</stem>
         <staff>1</staff>
         <notations>
-          <slur type="stop" number="5" default-x="-10" default-y="-51" bezier-x="-31" bezier-y="-7"></slur>
+          <slur type="stop" number="6" default-x="-10" default-y="-51" bezier-x="-31" bezier-y="-7"></slur>
         </notations>
       </note>
       <note default-x="161">
@@ -2638,7 +2656,7 @@
         <stem default-y="-73">down</stem>
         <staff>1</staff>
         <notations>
-          <slur type="stop" number="4" default-x="-9" default-y="1" bezier-x="-11" bezier-y="4"></slur>
+          <slur type="stop" number="5" default-x="-9" default-y="1" bezier-x="-11" bezier-y="4"></slur>
         </notations>
       </note>
       <backup>
@@ -2656,9 +2674,7 @@
         <stem default-y="36">up</stem>
         <staff>2</staff>
         <notations>
-          <articulations>
-            <staccato placement="below" default-y="-34"></staccato>
-          </articulations>
+          <slur type="stop" number="2" default-x="-6" default-y="3" bezier-x="-43" bezier-y="19"></slur>
           <tied type="start" orientation="over"></tied>
         </notations>
       </note>
@@ -3366,7 +3382,7 @@
         <stem default-y="5">up</stem>
         <staff>1</staff>
         <notations>
-          <slur type="start" number="4" placement="above" default-x="16" default-y="-4" bezier-x="28" bezier-y="14"></slur>
+          <slur type="start" number="3" placement="above" default-x="16" default-y="-4" bezier-x="28" bezier-y="14"></slur>
         </notations>
       </note>
       <direction placement="below">
@@ -3442,7 +3458,7 @@
         <stem default-y="1">up</stem>
         <staff>1</staff>
         <notations>
-          <slur type="stop" number="4" default-x="8" default-y="-1" bezier-x="-28" bezier-y="12"></slur>
+          <slur type="stop" number="3" default-x="8" default-y="-1" bezier-x="-28" bezier-y="12"></slur>
         </notations>
       </note>
       <backup>
@@ -3920,7 +3936,7 @@
         <stem default-y="-6">up</stem>
         <staff>1</staff>
         <notations>
-          <slur type="start" number="2" placement="above" default-x="16" default-y="-13" bezier-x="37" bezier-y="25"></slur>
+          <slur type="start" number="2" placement="above" default-x="16" default-y="-13" bezier-x="42" bezier-y="28"></slur>
         </notations>
       </note>
       <note default-x="226">
@@ -3960,7 +3976,7 @@
         <staff>1</staff>
         <beam number="1">end</beam>
         <notations>
-          <slur type="stop" number="2" default-x="8" default-y="5" bezier-x="-43" bezier-y="13"></slur>
+          <slur type="stop" number="2" default-x="8" default-y="5" bezier-x="-41" bezier-y="13"></slur>
         </notations>
       </note>
       <backup>
@@ -4249,7 +4265,7 @@
         <staff>1</staff>
         <notations>
           <slur type="start" number="2" placement="below" default-x="17" default-y="-67" bezier-x="9" bezier-y="-4"></slur>
-          <slur type="start" number="4" placement="below" default-x="16" default-y="-85" bezier-x="16" bezier-y="-2"></slur>
+          <slur type="start" number="3" placement="below" default-x="16" default-y="-85" bezier-x="16" bezier-y="-2"></slur>
         </notations>
       </note>
       <note default-x="30">
@@ -4283,7 +4299,7 @@
         <staff>1</staff>
         <notations>
           <slur type="stop" number="2" default-x="-5" default-y="-62" bezier-x="-6" bezier-y="-8"></slur>
-          <slur type="stop" number="4" default-x="15" default-y="-89" bezier-x="-16" bezier-y="0"></slur>
+          <slur type="stop" number="3" default-x="15" default-y="-89" bezier-x="-16" bezier-y="0"></slur>
         </notations>
       </note>
       <note default-x="78">
@@ -4428,7 +4444,7 @@
         <stem default-y="-7">up</stem>
         <staff>2</staff>
         <notations>
-          <slur type="start" number="2" placement="above" default-x="14" default-y="-26" bezier-x="16" bezier-y="24"></slur>
+          <slur type="start" number="2" placement="above" default-x="14" default-y="-26" bezier-x="15" bezier-y="21"></slur>
         </notations>
       </note>
       <note default-x="109">
@@ -4444,10 +4460,7 @@
         <stem default-y="-42">down</stem>
         <staff>2</staff>
         <notations>
-          <articulations>
-            <staccato placement="above" default-y="6"></staccato>
-          </articulations>
-          <slur type="stop" number="2" default-x="6" default-y="6" bezier-x="-28" bezier-y="4"></slur>
+          <slur type="stop" number="2" default-x="-4" default-y="7" bezier-x="-28" bezier-y="1"></slur>
           <slur type="start" number="2" placement="below" default-x="9" default-y="-14" bezier-x="5" bezier-y="-10"></slur>
         </notations>
       </note>
