@@ -132,6 +132,14 @@ public class LogicalPart
     @XmlAttribute(name = "midi-program")
     private Integer midiProgram;
 
+    /**
+     * This is the transposition, if any, from written pitch to sounding pitch, in semitones.
+     * <p>
+     * For example: -2 for a clarinet in B flat, -3 for a clarinet in A, +3 for one in E flat.
+     */
+    @XmlAttribute(name = "transposition")
+    private Integer transposition;
+
     //~ Constructors -------------------------------------------------------------------------------
 
     /** Meant for XML binder only */
@@ -209,7 +217,8 @@ public class LogicalPart
             return Objects.deepEquals(name, that.name) //
                     && Objects.deepEquals(abbreviation, that.abbreviation) //
                     && Objects.deepEquals(staffConfigs, that.staffConfigs) //
-                    && Objects.deepEquals(midiProgram, that.midiProgram);
+                    && Objects.deepEquals(midiProgram, that.midiProgram) //
+                    && Objects.deepEquals(transposition, that.transposition);
         }
 
         return false;
@@ -373,6 +382,19 @@ public class LogicalPart
         return staffCount;
     }
 
+    //------------------//
+    // getTransposition //
+    //------------------//
+    /**
+     * Report the part transposition, if any.
+     *
+     * @return number of semitones from written to sounding pitch, or null
+     */
+    public Integer getTransposition ()
+    {
+        return transposition;
+    }
+
     //----------//
     // hashCode //
     //----------//
@@ -385,6 +407,7 @@ public class LogicalPart
         hash = (23 * hash) + Objects.hashCode(this.name);
         hash = (23 * hash) + Objects.hashCode(this.abbreviation);
         hash = (23 * hash) + Objects.hashCode(this.midiProgram);
+        hash = (23 * hash) + Objects.hashCode(this.transposition);
 
         return hash;
     }
@@ -484,6 +507,19 @@ public class LogicalPart
         }
     }
 
+    //------------------//
+    // setTransposition //
+    //------------------//
+    /**
+     * Assign the part transposition.
+     *
+     * @param transposition number of semitones from written to sounding pitch, null for none
+     */
+    public void setTransposition (Integer transposition)
+    {
+        this.transposition = transposition;
+    }
+
     //----------//
     // toString //
     //----------//
@@ -503,6 +539,10 @@ public class LogicalPart
 
         if (midiProgram != null) {
             sb.append(" midi:").append(midiProgram);
+        }
+
+        if (transposition != null) {
+            sb.append(" transposition:").append(transposition);
         }
 
         sb.append(" configs:[").append(StaffConfig.toCsvString(staffConfigs)).append(']');

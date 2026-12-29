@@ -86,6 +86,9 @@ On the left side, we have a sequence of rows, one per logical part:
 - **Name**: The (logical) part name, or blank
 - **Abbrev**: The related abbreviation if any
 - **Midi**: The specified MIDI channel ~~(left blank, reserved for future use)~~ See the next section on [MIDI assignments](#midi-assignments).
+- **Transp.**: The transposition of a transposing instrument, if any, as the number of semitones
+from written to sounding pitch (for example: -2 for a clarinet in B flat, -3 for a clarinet in A).
+It is never inferred from the part name, and is exported to MusicXML.
 
 The picture above presents the content of the logical parts editor,
 automatically pre-populated by parts collation on our example.  
