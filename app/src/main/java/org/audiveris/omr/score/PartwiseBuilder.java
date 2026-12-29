@@ -323,6 +323,9 @@ public class PartwiseBuilder
     /** Map of Tuplet numbers, reset for every Measure. */
     private final Map<TupletInter, Integer> tupletNumbers = new HashMap<>();
 
+    /** Map of numbers for the complete wedges. */
+    private final Map<WedgeInter, Integer> wedgeNumbers = new HashMap<>();
+
     /** Factory for ProxyMusic entities. */
     private final ObjectFactory factory = new ObjectFactory();
 
@@ -902,13 +905,27 @@ public class PartwiseBuilder
     //---------------//
     // getSlurNumber //
     //---------------//
-    private Integer getSlurNumber (SlurInter slur)
+    /**
+     * Report the number to use for the provided slur, allocating one if needed.
+     *
+     * @param slur       the slur at hand
+     * @param keepNumber true if the number must stay allocated for a further use of this slur
+     * @return the slur number, null if no number is available
+     */
+    private Integer getSlurNumber (SlurInter slur,
+                                   boolean keepNumber)
     {
         Integer num = slurNumbers.get(slur);
 
         if (num != null) {
-            slurNumbers.remove(slur);
-            logger.debug("{} last use {} -> {}", slur, num, slurNumbers);
+            if (keepNumber) {
+                // The slur resumes in this system, its number is needed once more
+                logger.debug("{} still in use {} -> {}", slur, num, slurNumbers);
+            } else {
+                // This was the last use of this number, freed for a new slur
+                slurNumbers.remove(slur);
+                logger.debug("{} last use {} -> {}", slur, num, slurNumbers);
+            }
 
             return num;
         } else {
@@ -931,6 +948,29 @@ public class PartwiseBuilder
         logger.warn(ct.trans("no.number.for", slur));
 
         return null;
+    }
+
+    //----------------//
+    // getWedgeNumber //
+    //----------------//
+    /**
+     * Report the number which pairs the start and the stop of a wedge.
+     * An incomplete wedge gets a reserved number, so that it can't be paired with another one.
+     *
+     * @param wedge the wedge to number
+     * @return the wedge number, in the range 1 to 16
+     */
+    private int getWedgeNumber (WedgeInter wedge)
+    {
+        if (wedge.getChord(RIGHT) == null) {
+            return 15; // Start only
+        }
+
+        if (wedge.getChord(LEFT) == null) {
+            return 16; // Stop only
+        }
+
+        return wedgeNumbers.computeIfAbsent(wedge, w -> wedgeNumbers.size() % 14 + 1);
     }
 
     //---------//
@@ -1791,6 +1831,13 @@ public class PartwiseBuilder
             logger.debug("Visiting {}", keySignature);
 
             if (keySignature == null) {
+                return;
+            }
+
+            if (keySignature.getFifths() == null) {
+                // A key cancellation has no fifths value yet, nothing to export
+                logger.debug("No fifths value for {}", keySignature);
+
                 return;
             }
 
@@ -3178,10 +3225,18 @@ public class PartwiseBuilder
                 getNotations().getTiedOrSlurOrTuplet().add(tied);
             } else {
                 // Number attribute
-                Integer num = getSlurNumber(slur);
+                // A slur which resumes in this system, from a preceding system,
+                // keeps its number until its RIGHT side is reached
+                final boolean keepNumber = isStart && (slur.getExtension(LEFT) != null);
+                Integer num = getSlurNumber(slur, keepNumber);
 
                 if (isStart) {
-                    addSlur(slur, num, LEFT, false);
+                    if (slur.getExtension(LEFT) != null) {
+                        // The slur resumes in this system, from a preceding system
+                        addSlur(slur, num, LEFT, true);
+                    } else {
+                        addSlur(slur, num, LEFT, false);
+                    }
 
                     if (slur.getHead(RIGHT) == null) {
                         addSlur(slur, num, RIGHT, true);
@@ -3455,6 +3510,9 @@ public class PartwiseBuilder
 
             // default-x using note left side (No offset for the time being)
             pmWedge.setDefaultX(toTenths(refPoint.getX() - referenceNote.getCenterLeft().x));
+
+            // Number
+            pmWedge.setNumber(getWedgeNumber(wedge));
 
             // Everything is OK
             directionType.setWedge(pmWedge);

@@ -178,9 +178,6 @@ public class SigReducer
     /** The related SIG. */
     private final SIGraph sig;
 
-    /** Should we purge weak inter instances?. */
-    private final boolean purgeWeaks;
-
     /** Checker of stem-less heads as whole heads, created on demand. */
     private WholeHeadChecker wholeChecker;
 
@@ -189,14 +186,11 @@ public class SigReducer
     /**
      * Creates a new <code>SigReducer</code> object.
      *
-     * @param system     the related system
-     * @param purgeWeaks true for purging weak inters
+     * @param system the related system
      */
-    public SigReducer (SystemInfo system,
-                       boolean purgeWeaks)
+    public SigReducer (SystemInfo system)
     {
         this.system = system;
-        this.purgeWeaks = purgeWeaks;
 
         sig = system.getSig();
         scale = system.getSheet().getScale();
@@ -1454,11 +1448,7 @@ public class SigReducer
     {
         sig.contextualize();
 
-        if (purgeWeaks) {
-            return sig.deleteWeakInters();
-        }
-
-        return Collections.emptySet();
+        return sig.deleteWeakInters();
     }
 
     //----------------//
@@ -2043,23 +2033,20 @@ public class SigReducer
 
         adapter.prolog();
 
-        Set<Inter> reduced = new LinkedHashSet<>(); // Reduced inters
-        Set<Inter> deleted = new LinkedHashSet<>(); // Deleted inters
-
         int epoch = 0;
 
         do {
             logger.debug("S#{} epoch: {}", system.getId(), ++epoch);
 
-            reduced.clear();
-            deleted.clear();
+            adapter.reduced.clear();
+            adapter.deleted.clear();
 
             // First, remove all inters with too low contextual grade
-            deleted.addAll(contextualizeAndPurge());
-            allRemoved.addAll(deleted);
+            adapter.deleted.addAll(contextualizeAndPurge());
+            allRemoved.addAll(adapter.deleted);
 
-            deleted.addAll(adapter.checkSlurs());
-            allRemoved.addAll(deleted);
+            adapter.deleted.addAll(adapter.checkSlurs());
+            allRemoved.addAll(adapter.deleted);
 
             int modifs; // modifications done in current iteration
 
@@ -2068,15 +2055,15 @@ public class SigReducer
             }
 
             // Remaining exclusions
-            reduced.addAll(sig.reduceExclusions());
-            allRemoved.addAll(reduced);
+            adapter.reduced.addAll(sig.reduceExclusions());
+            allRemoved.addAll(adapter.reduced);
 
             while ((modifs = adapter.checkLateConsistencies()) > 0) {
                 logger.trace("S#{} late modifs: {}", system.getId(), modifs);
             }
 
-            logger.trace("S#{} reductions: {}", system.getId(), reduced);
-        } while (!reduced.isEmpty() || !deleted.isEmpty());
+            logger.trace("S#{} reductions: {}", system.getId(), adapter.reduced);
+        } while (!adapter.reduced.isEmpty() || !adapter.deleted.isEmpty());
 
         return allRemoved;
     }
@@ -2483,10 +2470,6 @@ public class SigReducer
             reduced.addAll(sig.reduceExclusions());
             deleted.addAll(contextualizeAndPurge());
 
-            //
-            //            modifs += checkStemsLengths();
-            //            deleted.addAll(contextualizeAndPurge());
-            //
             return modifs;
         }
 
@@ -2599,9 +2582,9 @@ public class SigReducer
     //------------------//
     private abstract static class ReductionAdapter
     {
-        Set<Inter> deleted = new LinkedHashSet<>();
+        final public Set<Inter> deleted = new LinkedHashSet<>(); // Deleted inters
 
-        Set<Inter> reduced = new LinkedHashSet<>();
+        final public Set<Inter> reduced = new LinkedHashSet<>(); // Reduced inters
 
         public int checkConsistencies ()
         {

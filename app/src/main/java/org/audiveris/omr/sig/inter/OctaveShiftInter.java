@@ -791,11 +791,38 @@ public class OctaveShiftInter
     //---------------//
     // searchUnlinks //
     //---------------//
+    /**
+     * {@inheritDoc}
+     * <p>
+     * A chord may be linked on both sides, so an existing relation is kept only if a new link
+     * targets the same chord on the same side.
+     */
     @Override
     public Collection<Link> searchUnlinks (SystemInfo system,
                                            Collection<Link> links)
     {
-        return searchObsoletelinks(links, OctaveShiftChordRelation.class);
+        if (isRemoved()) {
+            return Collections.emptySet();
+        }
+
+        final Collection<Link> unlinks = new LinkedHashSet<>();
+
+        ExistingLoop:
+        for (Relation rel : sig.getRelations(this, OctaveShiftChordRelation.class)) {
+            final HorizontalSide side = ((OctaveShiftChordRelation) rel).getSide();
+            final Inter chord = sig.getOppositeInter(this, rel);
+
+            for (Link link : links) {
+                if ((link.partner == chord)
+                        && (((OctaveShiftChordRelation) link.relation).getSide() == side)) {
+                    continue ExistingLoop;
+                }
+            }
+
+            unlinks.add(new Link(chord, rel, true));
+        }
+
+        return unlinks;
     }
 
     //--------------//

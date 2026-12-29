@@ -13,11 +13,11 @@
       <supports type="yes" element="beam"></supports>
       <supports type="yes" element="stem"></supports>
       <software>ProxyMusic 4.0.3</software>
-      <encoding-date>2026-12-03</encoding-date>
+      <encoding-date>2026-12-29</encoding-date>
     </encoding>
-    <source>C:\cygwin64\tmp\xml-export-4414178064331898322\carmen.png</source>
+    <source>C:\cygwin64\tmp\xml-export-11663471626006305205\carmen.png</source>
     <miscellaneous>
-      <miscellaneous-field name="source-file">C:\cygwin64\tmp\xml-export-4414178064331898322\carmen.png</miscellaneous-field>
+      <miscellaneous-field name="source-file">C:\cygwin64\tmp\xml-export-11663471626006305205\carmen.png</miscellaneous-field>
       <miscellaneous-field name="source-sheet-1">1 2 3 4 5</miscellaneous-field>
     </miscellaneous>
   </identification>
@@ -1696,7 +1696,7 @@
         <pitch>
           <step>C</step>
           <alter>1</alter>
-          <octave>5</octave>
+          <octave>6</octave>
         </pitch>
         <duration>6</duration>
         <voice>1</voice>
@@ -1709,6 +1709,12 @@
           <fermata type="upright" default-y="10"></fermata>
         </notations>
       </note>
+      <direction placement="above">
+        <direction-type>
+          <octave-shift type="stop" number="1" size="8" default-y="21"></octave-shift>
+        </direction-type>
+        <staff>1</staff>
+      </direction>
       <backup>
         <duration>24</duration>
       </backup>

@@ -45,8 +45,6 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Set;
 
-import org.audiveris.omr.GlobalMessages;
-
 /**
  * Class <code>ReductionStep</code> implements <b>REDUCTION</b> step, which tries to reduce
  * the SIG incrementally after structures (notes + stems + beams) have been retrieved.
@@ -117,6 +115,25 @@ public class ReductionStep
                             "stems.free.length.median.value",
                             medianValue,
                             String.format("%.1f", medianFraction)));
+
+            final int minFreeLength = (int) Math.rint(
+                    constants.minStemFreeLengthRatio.getValue() * medianValue);
+
+            for (SystemInfo system : sheet.getSystems()) {
+                final SIGraph sig = system.getSig();
+
+                for (Inter s : sig.inters(StemInter.class)) {
+                    final StemInter stem = (StemInter) s;
+                    final Integer lg = stem.getFreeLength();
+
+                    if (lg != null && lg < minFreeLength) {
+                        logger.debug("Removing {} with too short free length {}", stem, lg);
+                        stem.remove();
+                        sig.contextualize();
+                        sig.deleteWeakInters();
+                    }
+                }
+            }
         }
 
         // Clean up glyphs
@@ -156,7 +173,7 @@ public class ReductionStep
                           Void context)
         throws StepException
     {
-        new SigReducer(system, true).reduceFoundations();
+        new SigReducer(system).reduceFoundations();
 
         if (constants.refineStemHeadEnd.isSet()) {
             // Refine precise stem head end, based on leading head
@@ -190,5 +207,10 @@ public class ReductionStep
         private final Constant.Boolean refineStemTailEnd = new Constant.Boolean(
                 false,
                 "Should we refine every stem tail end at last beam?");
+
+        private final Constant.Ratio minStemFreeLengthRatio = new Constant.Ratio(
+                0.67,
+                "Median ratio for detecting stems with too small free length");
+
     }
 }

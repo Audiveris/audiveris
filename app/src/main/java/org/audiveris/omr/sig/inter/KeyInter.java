@@ -42,7 +42,6 @@ import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.D;
 import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.E;
 import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.F;
 import static org.audiveris.omr.sig.inter.AbstractNoteInter.NoteStep.G;
-import org.audiveris.omr.sig.inter.ClefKind;
 import static org.audiveris.omr.sig.inter.ClefKind.ALTO;
 import static org.audiveris.omr.sig.inter.ClefKind.BARITONE;
 import static org.audiveris.omr.sig.inter.ClefKind.BASS;
@@ -1174,7 +1173,7 @@ public class KeyInter
         final ClefInter clef = getEffectiveClef(staff, pt);
 
         if (clef == null) {
-            logger.warn(ct.trans("no.effective.clef.before", firstAlter));
+            logger.info(ct.trans("no.effective.clef.before", firstAlter, pt));
             return null;
         }
 
@@ -1198,7 +1197,7 @@ public class KeyInter
             cancelFifths = getNaturalFifths(firstAlter);
 
             if (cancelFifths == null) {
-                logger.info(ct.trans("no.effective.key.before", firstAlter));
+                logger.info(ct.trans("no.effective.key.before", firstAlter, pt));
                 return null;
             }
 

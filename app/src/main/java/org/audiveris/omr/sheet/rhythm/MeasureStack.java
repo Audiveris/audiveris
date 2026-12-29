@@ -1455,24 +1455,48 @@ public class MeasureStack
     public double getXOffset (Point2D point,
                               List<Staff> stavesAround)
     {
-        Staff staff1 = stavesAround.get(0);
-        Measure measure1 = getMeasureAt(staff1);
-        Point2D left1 = measure1.getSidePoint(HorizontalSide.LEFT, staff1);
+        final Staff staff1 = stavesAround.get(0);
 
         if (stavesAround.size() > 1) {
             // Interpolate between staff above & staff below
-            LineInfo line1 = staff1.getLines().get(staff1.getLines().size() / 2);
-            double y1 = line1.yAt(point.getX());
-            double offset1 = point.getX() - left1.getX();
 
-            Staff staff2 = stavesAround.get(1);
-            Measure measure2 = getMeasureAt(staff2);
-            Point2D left2 = measure2.getSidePoint(HorizontalSide.LEFT, staff2);
-            LineInfo line2 = staff2.getLines().get(staff2.getLines().size() / 2);
-            double y2 = line2.yAt(point.getX());
-            double offset2 = point.getX() - left2.getX();
+            try {
+                final Measure measure1 = getMeasureAt(staff1);
+                final Point2D left1 = measure1.getSidePoint(HorizontalSide.LEFT, staff1);
 
-            return offset1 + (((offset2 - offset1) * (point.getY() - y1)) / (y2 - y1));
+                if (left1 == null) {
+                    logger.warn(
+                            "The left abscissa of measure #{} on staff #{} is unknown",
+                            id,
+                            staff1.getId());
+                    return getXOffset(point, staff1);
+                }
+
+                final LineInfo line1 = staff1.getLines().get(staff1.getLines().size() / 2);
+                final double y1 = line1.yAt(point.getX());
+                final double offset1 = point.getX() - left1.getX();
+
+                final Staff staff2 = stavesAround.get(1);
+                final Measure measure2 = getMeasureAt(staff2);
+                final Point2D left2 = measure2.getSidePoint(HorizontalSide.LEFT, staff2);
+
+                if (left2 == null) {
+                    logger.warn(
+                            "The left abscissa of measure #{} on staff #{} is unknown",
+                            id,
+                            staff2.getId());
+                    return getXOffset(point, staff1);
+                }
+
+                final LineInfo line2 = staff2.getLines().get(staff2.getLines().size() / 2);
+                final double y2 = line2.yAt(point.getX());
+                final double offset2 = point.getX() - left2.getX();
+
+                return offset1 + (((offset2 - offset1) * (point.getY() - y1)) / (y2 - y1));
+            } catch (Exception ex) {
+                logger.warn("The left abscissa of measure #{} is unknown", id);
+                return getXOffset(point, staff1);
+            }
         } else {
             return getXOffset(point, staff1);
         }

@@ -420,7 +420,7 @@ public class MeasuresBuilder
 
                 if (groupCount < (staffCount - groupCount)) {
                     // Delete the minority
-                    logger.info(ct.trans("deleting .minor.column", prefix, column));
+                    logger.info(ct.trans("deleting.minor.column", prefix, column));
                     column.delete();
                 } else if (groupCount > (staffCount - groupCount)) {
                     // Spread the majority

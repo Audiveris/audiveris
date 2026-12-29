@@ -351,7 +351,15 @@ public abstract class PageCleaner
     @Override
     public void visit (AbstractChordInter inter)
     {
+        // Notes
         inter.getNotes().forEach(note -> note.accept(this));
+
+        // Stem?
+        final StemInter stem = inter.getStem();
+
+        if (stem != null) {
+            stem.accept(this);
+        }
     }
 
     @Override

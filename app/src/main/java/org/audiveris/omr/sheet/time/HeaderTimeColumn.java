@@ -27,8 +27,8 @@ import org.audiveris.omr.sig.inter.AbstractTimeInter;
 import org.audiveris.omr.util.ChartPlotter;
 
 /**
- * A subclass of {@link TimeColumn}, specifically meant for managing times in a system
- * header.
+ * A subclass of {@link TimeColumn}, specifically meant for detecting and managing a column of
+ * time signatures in a system header.
  *
  * @author Hervé Bitteur
  */
@@ -76,10 +76,10 @@ public class HeaderTimeColumn
             browseStart = staff.getHeaderStart();
         }
 
-        HeaderTimeBuilder builder = new HeaderTimeBuilder(staff, this, browseStart);
+        final HeaderTimeBuilder builder = new HeaderTimeBuilder(staff, this, browseStart);
         builder.addPlot(plotter);
 
-        AbstractTimeInter timeInter = staff.getHeader().time;
+        final AbstractTimeInter timeInter = staff.getHeader().time;
 
         if (timeInter != null) {
             return "time:" + timeInter.getValue();
@@ -88,14 +88,20 @@ public class HeaderTimeColumn
         }
     }
 
+    //-----------------//
+    // allocateBuilder //
+    //-----------------//
     @Override
     protected TimeBuilder allocateBuilder (Staff staff)
     {
-        int browseStart = staff.getHeaderStop();
+        final int browseStart = staff.getHeaderStop();
 
         return new HeaderTimeBuilder(staff, this, browseStart);
     }
 
+    //---------//
+    // cleanup //
+    //---------//
     @Override
     protected void cleanup ()
     {
@@ -108,7 +114,7 @@ public class HeaderTimeColumn
     // lookupTime //
     //------------//
     /**
-     * Look up for a column of <b>existing</b> time-signatures near headers end.
+     * Look up for a column of time-signatures near headers end.
      *
      * @return ending abscissa offset of time-sig column WRT measure start, or -1 if invalid
      */
@@ -124,7 +130,7 @@ public class HeaderTimeColumn
         // Process each staff on turn, to look up time-sig
         for (TimeBuilder builder : builders.values()) {
             // Look up header time
-            AbstractTimeInter time = ((HeaderTimeBuilder) builder).lookupTime();
+            final AbstractTimeInter time = ((HeaderTimeBuilder) builder).lookupTime();
 
             if (time == null) {
                 return -1;
@@ -136,8 +142,8 @@ public class HeaderTimeColumn
 
         for (Staff staff : system.getStaves()) {
             if (!staff.isTablature()) {
-                int measureStart = staff.getHeaderStart();
-                Integer timeStop = staff.getTimeStop();
+                final int measureStart = staff.getHeaderStart();
+                final Integer timeStop = staff.getTimeStop();
 
                 if (timeStop != null) {
                     maxTimeOffset = Math.max(maxTimeOffset, timeStop - measureStart);
@@ -165,8 +171,8 @@ public class HeaderTimeColumn
 
             for (Staff staff : system.getStaves()) {
                 if (!staff.isTablature()) {
-                    int measureStart = staff.getHeaderStart();
-                    Integer timeStop = staff.getTimeStop();
+                    final int measureStart = staff.getHeaderStart();
+                    final Integer timeStop = staff.getTimeStop();
 
                     if (timeStop != null) {
                         maxTimeOffset = Math.max(maxTimeOffset, timeStop - measureStart);
