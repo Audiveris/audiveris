@@ -543,7 +543,9 @@ public class HeadChordInter
 
         if (stem != null) {
             for (Relation rel : sig.getRelations(stem, FlagStemRelation.class)) {
-                if (Shape.SMALL_FLAG_SLASH == sig.getOppositeInter(stem, rel).getShape()) {
+                final Shape shape = sig.getOppositeInter(stem, rel).getShape();
+
+                if (shape == Shape.SMALL_FLAG_SLASH || shape == Shape.SMALL_FLAG_SLASH_DOWN) {
                     return true;
                 }
             }
