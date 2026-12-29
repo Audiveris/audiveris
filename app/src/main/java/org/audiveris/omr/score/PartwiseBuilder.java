@@ -87,6 +87,7 @@ import org.audiveris.omr.sig.inter.StaffBarlineInter;
 import org.audiveris.omr.sig.inter.TremoloInter;
 import org.audiveris.omr.sig.inter.TupletInter;
 import org.audiveris.omr.sig.inter.WedgeInter;
+import org.audiveris.omr.sig.relation.AlterOrnamentRelation;
 import org.audiveris.omr.sig.relation.ChordArpeggiatoRelation;
 import org.audiveris.omr.sig.relation.ChordArticulationRelation;
 import org.audiveris.omr.sig.relation.ChordBowRelation;
@@ -114,6 +115,7 @@ import org.audiveris.omr.util.Translator;
 import static org.audiveris.omr.util.VerticalSide.*;
 import org.audiveris.proxymusic.AboveBelow;
 import org.audiveris.proxymusic.Accidental;
+import org.audiveris.proxymusic.AccidentalMark;
 import org.audiveris.proxymusic.Arpeggiate;
 import org.audiveris.proxymusic.Articulations;
 import org.audiveris.proxymusic.Attributes;
@@ -2812,6 +2814,20 @@ public class PartwiseBuilder
 
             // Include in ornaments collection
             getOrnaments().getTrillMarkOrTurnOrDelayedTurn().add(element);
+
+            // Accidentals above or below the ornament, which must come right after it
+            for (Relation rel : ornament.getSig().getRelations(
+                    ornament,
+                    AlterOrnamentRelation.class)) {
+                final Inter alter = ornament.getSig().getOppositeInter(ornament, rel);
+                final AccidentalMark mark = factory.createAccidentalMark();
+                mark.setValue(accidentalValueOf(alter.getShape()));
+                mark.setPlacement(
+                        (alter.getCenter().y < ornament.getCenter().y) ? AboveBelow.ABOVE
+                                : AboveBelow.BELOW);
+                getOrnaments().getTrillMarkOrTurnOrDelayedTurn().add(
+                        factory.createOrnamentsAccidentalMark(mark));
+            }
         } catch (IllegalAccessException | IllegalArgumentException | NoSuchMethodException
                 | SecurityException | InvocationTargetException ex) {
             logger.warn(ct.trans("error.visiting", ornament, ex), ex);
