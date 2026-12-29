@@ -195,6 +195,7 @@ import org.audiveris.proxymusic.ScoreInstrument;
 import org.audiveris.proxymusic.ScorePart;
 import org.audiveris.proxymusic.ScorePartwise;
 import org.audiveris.proxymusic.Segno;
+import org.audiveris.proxymusic.ShowTuplet;
 import org.audiveris.proxymusic.Slur;
 import org.audiveris.proxymusic.Sound;
 import org.audiveris.proxymusic.StaffDetails;
@@ -3433,8 +3434,13 @@ public class PartwiseBuilder
             Tuplet pmTuplet = factory.createTuplet();
 
             // Brackets
-            if (constants.avoidTupletBrackets.isSet()) {
+            if (constants.avoidTupletBrackets.isSet() || tuplet.isImplicit()) {
                 pmTuplet.setBracket(YesNo.NO);
+            }
+
+            // Nothing is printed for an implicit tuplet
+            if (tuplet.isImplicit()) {
+                pmTuplet.setShowNumber(ShowTuplet.NONE);
             }
 
             // Placement (for start only)
