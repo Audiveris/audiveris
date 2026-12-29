@@ -75,6 +75,7 @@ import org.audiveris.omr.sig.inter.LyricItemInter;
 import org.audiveris.omr.sig.inter.LyricLineInter;
 import org.audiveris.omr.sig.inter.MetronomeInter;
 import org.audiveris.omr.sig.inter.OctaveShiftInter;
+import org.audiveris.omr.sig.inter.OrnamentInter;
 import org.audiveris.omr.sig.inter.RehearsalInter;
 import org.audiveris.omr.sig.inter.SentenceInter;
 import org.audiveris.omr.sig.inter.SlurInter;
@@ -1002,6 +1003,31 @@ public class InterController
             protected void build ()
             {
                 seq.add(new ChordVoiceIdTask(chord, newId));
+            }
+        }.execute();
+    }
+
+    //----------------//
+    // changeWavyLine //
+    //----------------//
+    /**
+     * Change the wavy line of a trill sign.
+     *
+     * @param ornament the trill sign to modify
+     * @param wavyLine true for a wavy line
+     * @param end      the last chord under the line, or null for the last tied chord
+     */
+    @UIThread
+    public void changeWavyLine (final OrnamentInter ornament,
+                                final boolean wavyLine,
+                                final AbstractChordInter end)
+    {
+        new CtrlTask(DO, "changeWavyLine")
+        {
+            @Override
+            protected void build ()
+            {
+                seq.add(new WavyLineTask(ornament, wavyLine, end));
             }
         }.execute();
     }

@@ -28,6 +28,8 @@ import org.audiveris.omr.score.TimeRational;
 import org.audiveris.omr.sheet.Sheet;
 import org.audiveris.omr.sheet.SheetStub;
 import org.audiveris.omr.sheet.rhythm.Voice;
+import org.audiveris.omr.sig.inter.AbstractChordInter;
+import org.audiveris.omr.sig.inter.AbstractNoteInter;
 import org.audiveris.omr.sig.inter.AbstractNumberInter;
 import org.audiveris.omr.sig.inter.BeatUnitInter;
 import org.audiveris.omr.sig.inter.BeatUnitInter.Note;
@@ -38,6 +40,7 @@ import org.audiveris.omr.sig.inter.Inter;
 import org.audiveris.omr.sig.inter.LyricItemInter;
 import org.audiveris.omr.sig.inter.LyricLineInter;
 import org.audiveris.omr.sig.inter.MetronomeInter;
+import org.audiveris.omr.sig.inter.OrnamentInter;
 import org.audiveris.omr.sig.inter.SentenceInter;
 import org.audiveris.omr.sig.inter.SlurInter;
 import org.audiveris.omr.sig.inter.TimeCustomInter;
@@ -152,6 +155,12 @@ public class InterBoard
     /** To set into Edit mode. */
     private final LCheckBox edit = new LCheckBox("edit");
 
+    /** To set a wavy line after a trill sign. */
+    private final LCheckBox wavyLine = new LCheckBox("wavyLine");
+
+    /** ID of the last note under the wavy line. */
+    private final LTextField wavyLineEnd = new LTextField(true, "wavyLineEnd");
+
     /** To set Tie aspect for a slur. */
     private final LCheckBox tie = new LCheckBox("tie");
 
@@ -211,6 +220,7 @@ public class InterBoard
         grade.setEnabled(false);
         specific.setEnabled(false);
         edit.setEnabled(false);
+        wavyLine.setEnabled(false);
         tie.setEnabled(false);
         parentheses.setEnabled(false);
 
@@ -234,6 +244,7 @@ public class InterBoard
         defineLayout();
 
         edit.addActionListener(this);
+        wavyLine.addActionListener(this);
         tie.addActionListener(this);
         parentheses.addActionListener(this);
     }
@@ -259,6 +270,8 @@ public class InterBoard
             } else {
                 sheet.getSheetEditor().closeEditMode();
             }
+        } else if (wavyLine.getField() == e.getSource()) {
+            wavyLineActionPerformed(e);
         } else if ((tie.getField() == e.getSource())) {
             tieActionPerformed(e);
         } else if (parentheses.getField() == e.getSource()) {
@@ -339,6 +352,16 @@ public class InterBoard
         fontAttributes.setEnabled(true);
         fontAttributes.setVisible(false);
 
+        // Wavy line (for a trill OrnamentInter only)
+        final JPanel wavyLinePane = new JPanel(new BorderLayout());
+        wavyLine.getLabel().setHorizontalAlignment(SwingConstants.CENTER);
+        wavyLinePane.add(wavyLine.getLabel(), BorderLayout.CENTER);
+        wavyLinePane.add(wavyLine.getField(), BorderLayout.EAST);
+        wavyLine.setVisible(false);
+        wavyLineEnd.getField().addActionListener(paramAction);
+        wavyLineEnd.setVisible(false);
+        builder.addRaw(wavyLinePane).xyw(3, r, 1);
+
         // Tie (for a SlurInter only)
         final JPanel tiePane = new JPanel(new BorderLayout());
         tie.getLabel().setHorizontalAlignment(SwingConstants.CENTER);
@@ -373,6 +396,10 @@ public class InterBoard
         custom.setVisible(false);
         builder.addRaw(custom.getLabel()).xyw(1, r, 1);
         builder.addRaw(custom.getField()).xyw(3, r, 1);
+
+        // Last note under the wavy line (exclusive of custom)
+        builder.addRaw(wavyLineEnd.getLabel()).xyw(1, r, 1);
+        builder.addRaw(wavyLineEnd.getField()).xyw(3, r, 1);
 
         r += 2; // --------------------------------
 
@@ -479,6 +506,8 @@ public class InterBoard
         aboveBelow.setVisible(false);
         voice.setVisible(false);
         custom.setVisible(false);
+        wavyLine.setVisible(false);
+        wavyLineEnd.setVisible(false);
         tie.setVisible(false);
         parentheses.setVisible(false);
 
@@ -598,6 +627,17 @@ public class InterBoard
                     selfUpdatingText = false;
                 }
 
+                case OrnamentInter ornament when ornament.getShape() == Shape.TR -> {
+                    wavyLine.getField().setSelected(ornament.hasWavyLine());
+                    wavyLine.setEnabled(true);
+                    wavyLine.setVisible(true);
+
+                    final Inter end = ornament.getWavyLineEnd();
+                    wavyLineEnd.setText((end != null) ? ("" + end.getId()) : "");
+                    wavyLineEnd.setEnabled(true);
+                    wavyLineEnd.setVisible(ornament.hasWavyLine());
+                }
+
                 case SlurInter slur -> {
                     tie.getField().setSelected(slur.isTie());
                     tie.setEnabled(true);
@@ -693,6 +733,21 @@ public class InterBoard
             // Select the containing ensemble of current inter
             final Inter inter = InterBoard.this.getSelectedEntity();
             inter.getSig().publish(inter.getEnsemble(), SelectionHint.ENTITY_INIT);
+        }
+    }
+
+    //-------------------------//
+    // wavyLineActionPerformed //
+    //-------------------------//
+    protected void wavyLineActionPerformed (ActionEvent e)
+    {
+        final Inter inter = getSelectedEntity();
+
+        if (!inter.isRemoved()) {
+            sheet.getInterController().changeWavyLine(
+                    (OrnamentInter) inter,
+                    wavyLine.getField().isSelected(),
+                    null);
         }
     }
 
@@ -891,6 +946,32 @@ public class InterBoard
                     } catch (Exception ex) {
                         logger.warn("Illegal time combo value {}", ex.toString());
                         custom.getField().requestFocusInWindow();
+                    }
+                }
+
+                case OrnamentInter ornament when ornament.hasWavyLine() -> {
+                    // Change the end of wavy line?
+                    try {
+                        final String text = wavyLineEnd.getText().trim();
+                        AbstractChordInter end = null;
+
+                        if (!text.isEmpty()) {
+                            final Inter target = sheet.getInterIndex().getEntity(
+                                    Integer.parseInt(text));
+                            end = (target instanceof AbstractNoteInter note) ? note.getChord()
+                                    : ((target instanceof AbstractChordInter ch) ? ch : null);
+
+                            if (!ornament.isWavyLineEnd(end)) {
+                                throw new IllegalArgumentException("no later note in this part");
+                            }
+                        }
+
+                        if (end != ornament.getWavyLineEnd()) {
+                            sheet.getInterController().changeWavyLine(ornament, true, end);
+                        }
+                    } catch (IllegalArgumentException ex) {
+                        logger.warn("Illegal end of wavy line. {}", ex.getMessage());
+                        wavyLineEnd.getField().requestFocusInWindow();
                     }
                 }
 

@@ -83,3 +83,11 @@ For a lyrics sentence, the inter board displays additional data:
 * Voice number,
 * Verse number,
 * Location with respect to staff.
+
+## Wavy
+(input/output)  
+For a trill inter (`tr`), the `Wavy` box tells whether a wavy line follows the sign.
+The line goes on until the end of the trilled note, including the notes tied to it.
+
+When the box is set, the `Until` field can hold the ID of the last note (or chord) under the line,
+if the line goes on over other notes, perhaps in a following system of the same page.
