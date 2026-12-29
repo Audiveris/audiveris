@@ -1118,7 +1118,7 @@ public class PartwiseBuilder
 
                 if (obj instanceof Attributes attributes) {
                     // Check for clef on proper staff
-                    for (Clef clef : attributes.getClef()) {
+                    for (Clef clef : attributes.getClef().reversed()) {
                         // Check proper staff (in case of multi-staff part)
                         if (Objects.equals(clef.getNumber(), newClef.getNumber())) {
                             // Same staff, so check whether the clef is the same
@@ -1568,6 +1568,13 @@ public class PartwiseBuilder
             Clef pmClef = buildClef(clef);
 
             if (isNewClef(pmClef)) {
+                // A clef change must stay at its place, not in attributes written before some notes
+                final List<Object> items = current.pmMeasure.getNoteOrBackupOrForward();
+
+                if (!items.isEmpty() && (items.getLast() != current.pmAttributes)) {
+                    current.pmAttributes = null;
+                }
+
                 getAttributes().getClef().add(pmClef);
             }
         } catch (Exception ex) {
