@@ -118,8 +118,11 @@ public class FilamentFactory<F extends Filament>
     /** Processed sections. true/false */
     private final Set<Section> processedSections = new LinkedHashSet<>();
 
-    /** Fat sections. unknown/true/false */
+    /** Too fat sections. unknown/true/false */
     private final Map<Section, Boolean> fatSections = new HashMap<>();
+
+    /** Too thin sections. unknown/true/false */
+    private final Map<Section, Boolean> thinSections = new HashMap<>();
 
     //~ Constructors -------------------------------------------------------------------------------
 
@@ -294,6 +297,19 @@ public class FilamentFactory<F extends Filament>
                 }
             } else {
                 // No overlap, it's a true gap
+
+                // Exclude too thin filament/section
+                if (one.getMembers().size() == 1) {
+                    if (isSectionThin(one.getMembers().iterator().next())) {
+                        return false;
+                    }
+                }
+                if (two.getMembers().size() == 1) {
+                    if (isSectionThin(two.getMembers().iterator().next())) {
+                        return false;
+                    }
+                }
+
                 Point2D gapStart;
                 Point2D gapStop;
 
@@ -449,6 +465,14 @@ public class FilamentFactory<F extends Filament>
             if (isSectionFat(section)) {
                 if (section.isVip()) {
                     logger.info("Too fat {}", section);
+                }
+
+                continue;
+            }
+
+            if (isSectionThin(section)) {
+                if (section.isVip()) {
+                    logger.info("Too thin {}", section);
                 }
 
                 continue;
@@ -648,6 +672,71 @@ public class FilamentFactory<F extends Filament>
             logger.warn(ct.trans("error.in.checking.fatness.of", section, ex), ex);
 
             return setFat(section, true);
+        }
+    }
+
+    //---------------//
+    // isSectionThin //
+    //---------------//
+    /**
+     * Detect if the provided section is a (too) thin one.
+     * (as seen in the context of the factory orientation)
+     *
+     * @param section the section to check
+     * @return true if (too) thin
+     */
+    public boolean isSectionThin (Section section)
+    {
+        final Boolean thin = thinSections.get(section);
+
+        if (thin != null) {
+            return thin;
+        }
+
+        try {
+            if (section.getMeanThickness(orientation) < params.minThickness) {
+                return setThin(section, true);
+            }
+
+            // Check thickness
+            Rectangle bounds = orientation.oriented(section.getBounds());
+            Line line = orientation.switchRef(section.getAbsoluteLine());
+
+            if (Math.abs(line.getSlope()) < (Math.PI / 4)) {
+                // Measure mean thickness on each half
+                int startCoord = bounds.x + (bounds.width / 4);
+                int startPos = line.yAtX(startCoord);
+                int stopCoord = bounds.x + ((3 * bounds.width) / 4);
+                int stopPos = line.yAtX(stopCoord);
+
+                // Start side
+                Rectangle oRoi = new Rectangle(startCoord, startPos, 0, 0);
+                final int halfWidth = Math.min(params.probeWidth / 2, bounds.width / 4);
+                oRoi.grow(halfWidth, params.maxThickness);
+
+                PointsCollector collector = new PointsCollector(orientation.absolute(oRoi));
+                section.cumulate(collector);
+
+                int startThickness = (int) Math.rint((double) collector.getSize() / oRoi.width);
+
+                // Stop side
+                oRoi.translate(stopCoord - startCoord, stopPos - startPos);
+                collector = new PointsCollector(orientation.absolute(oRoi));
+                section.cumulate(collector);
+
+                int stopThickness = (int) Math.rint((double) collector.getSize() / oRoi.width);
+
+                return setThin(
+                        section,
+                        (startThickness < params.minThickness)
+                                || (stopThickness < params.minThickness));
+            } else {
+                return setThin(section, bounds.height < params.minThickness);
+            }
+        } catch (Exception ex) {
+            logger.warn(ct.trans("error.in.checking.thinness.of", section, ex), ex);
+
+            return setThin(section, true);
         }
     }
 
@@ -895,6 +984,17 @@ public class FilamentFactory<F extends Filament>
         return bool;
     }
 
+    //---------//
+    // setThin //
+    //---------//
+    private boolean setThin (Section section,
+                             boolean bool)
+    {
+        thinSections.put(section, bool);
+
+        return bool;
+    }
+
     //----------------//
     // setMaxCoordGap //
     //----------------//
@@ -1007,6 +1107,14 @@ public class FilamentFactory<F extends Filament>
         params.maxThickness = scale.toPixels(lineFrac);
     }
 
+    //-----------------//
+    // setMinThickness //
+    //-----------------//
+    public void setMinThickness (Scale.LineFraction lineFrac)
+    {
+        params.minThickness = scale.toPixels(lineFrac);
+    }
+
     //-------------------------//
     // setMinCoreSectionLength //
     //-------------------------//
@@ -1075,6 +1183,10 @@ public class FilamentFactory<F extends Filament>
         // Constants specified WRT mean line thickness
         // -------------------------------------------
 
+        private final Scale.LineFraction minFilamentThickness = new Scale.LineFraction(
+                0.25,
+                "Minimum filament thickness WRT mean line height");
+
         private final Scale.LineFraction maxFilamentThickness = new Scale.LineFraction(
                 1.5,
                 "Maximum filament thickness WRT mean line height");
@@ -1127,6 +1239,9 @@ public class FilamentFactory<F extends Filament>
      */
     private class Parameters
     {
+        /** Minimum thickness for filaments */
+        public int minThickness;
+
         /** Maximum thickness for filaments */
         public int maxThickness;
 
@@ -1177,6 +1292,7 @@ public class FilamentFactory<F extends Filament>
          */
         public void initialize ()
         {
+            setMinThickness(constants.minFilamentThickness);
             setMaxThickness(constants.maxFilamentThickness);
             setMinCoreSectionLength(constants.minCoreSectionLength);
             setMaxCoordGap(constants.maxCoordGap);

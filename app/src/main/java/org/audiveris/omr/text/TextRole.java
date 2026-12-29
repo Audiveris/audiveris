@@ -250,6 +250,9 @@ public enum TextRole
         // Begins before left side of the part (and stops before staff center abscissa)?
         boolean leftOfStaves = (left.x < system.getLeft()) && (right.x <= staffMidX);
 
+        // Case of short staves side by side, are we on the left-most staff?
+        boolean onWesternStaff = sheet.getStaffManager().horiNeighbor(staff, LEFT) == null;
+
         // At the center of page width?
         int maxCenterDx = scale.toPixels(constants.maxCenterDx);
         int pageCenter = sheet.getWidth() / 2;
@@ -326,7 +329,7 @@ public enum TextRole
 
             case WITHIN_STAVES: // Name, Lyrics, Direction, ChordName, Metronome
                 if (leftOfStaves) {
-                    if (TextWord.PART_NAME_WORDS != null) {
+                    if (onWesternStaff && (TextWord.PART_NAME_WORDS != null)) {
                         Matcher matcher = TextWord.PART_NAME_WORDS.matcher(line.getValue());
 
                         if (matcher.matches()) {

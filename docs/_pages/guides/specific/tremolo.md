@@ -22,7 +22,7 @@ Both cases are shown in picture above.
 {: .warning }
 Audiveris does not yet address the case of tremolos located _**between**_ two chords,
 as shown in the picture below, stolen from Wikipedia:  
-![](https://upload.wikimedia.org/wikipedia/commons/thumb/b/ba/Tremolo_notation_two_notes.svg/324px-Tremolo_notation_two_notes.svg.png)
+![](https://thumb.wikimedia.org/wikipedia/commons/thumb/b/ba/Tremolo_notation_two_notes.svg/330px-Tremolo_notation_two_notes.svg.png)
 
 If the OMR engine has not recognized a tremolo, we can always assign or drag the desired
 tremolo from the shape palette, using the ``BeamsEtc`` shape set.

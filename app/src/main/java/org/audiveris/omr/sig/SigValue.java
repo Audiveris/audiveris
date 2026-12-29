@@ -150,6 +150,7 @@ import org.audiveris.omr.sig.relation.SeparateTimeRelation;
 import org.audiveris.omr.sig.relation.SeparateVoiceRelation;
 import org.audiveris.omr.sig.relation.SlurHeadRelation;
 import org.audiveris.omr.sig.relation.StemAlignmentRelation;
+import org.audiveris.omr.sig.relation.TimeTimeRelation;
 import org.audiveris.omr.sig.relation.TimeTopBottomRelation;
 import org.audiveris.omr.sig.relation.TremoloStemRelation;
 import org.audiveris.omr.sig.relation.TremoloWholeRelation;
@@ -460,6 +461,7 @@ public class SigValue
                 @XmlElementRef(type = MeasureRepeatCountRelation.class),
                 @XmlElementRef(type = SlurHeadRelation.class),
                 @XmlElementRef(type = StemAlignmentRelation.class),
+                @XmlElementRef(type = TimeTimeRelation.class),
                 @XmlElementRef(type = TimeTopBottomRelation.class),
                 @XmlElementRef(type = TremoloStemRelation.class),
                 @XmlElementRef(type = TremoloWholeRelation.class) })

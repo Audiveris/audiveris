@@ -133,6 +133,9 @@ public abstract class TimeBuilder
 
     //~ Methods ------------------------------------------------------------------------------------
 
+    //---------//
+    // cleanup //
+    //---------//
     /**
      * This is called when we discover that a candidate is wrong,
      * so that all related data inserted in sig is removed.
@@ -156,9 +159,7 @@ public abstract class TimeBuilder
 
             final GlyphIndex index = system.getSheet().getGlyphIndex();
 
-            if (bestTimeInter instanceof TimePairInter) {
-                TimePairInter pair = (TimePairInter) bestTimeInter;
-
+            if (bestTimeInter instanceof TimePairInter pair) {
                 for (Inter inter : pair.getMembers()) {
                     if (inter.getGlyph() != null) {
                         inter.setGlyph(index.registerOriginal(inter.getGlyph()));
@@ -172,6 +173,9 @@ public abstract class TimeBuilder
         }
     }
 
+    //---------------//
+    // discardOthers //
+    //---------------//
     /**
      * Discard all inters that do not pertain to precise chosen timeInter instance.
      */
@@ -179,9 +183,7 @@ public abstract class TimeBuilder
     {
         // Chosen timeInter is either a TimePairInter (gathering two separate number inters) or
         // a single whole inter (TimeWholeInter or TimeCustomInter)
-        if (timeInter instanceof TimePairInter) {
-            final TimePairInter chosenPair = (TimePairInter) timeInter;
-
+        if (timeInter instanceof TimePairInter chosenPair) {
             // Discard all wholes
             for (Inter inter : wholes) {
                 inter.remove();

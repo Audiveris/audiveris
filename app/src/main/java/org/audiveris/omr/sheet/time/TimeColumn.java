@@ -55,8 +55,9 @@ import java.util.TreeMap;
  * <p>
  * Subclasses:
  * <ul>
- * <li>{@link HeaderTimeColumn} works for system header.
- * <li>{@link BasicTimeColumn} works for time signatures found outside of system header.
+ * <li>{@link HeaderTimeColumn} scans system header (during the HEADERS step)
+ * <li>{@link BasicTimeColumn} checks time signatures detected outside of system header
+ * (during the SYMBOLS step)
  * </ul>
  */
 public abstract class TimeColumn
@@ -92,6 +93,9 @@ public abstract class TimeColumn
 
     //~ Methods ------------------------------------------------------------------------------------
 
+    //-----------------//
+    // allocateBuilder //
+    //-----------------//
     /**
      * Allocate instance of proper subclass of TimeBuilder
      *
@@ -198,6 +202,9 @@ public abstract class TimeColumn
         return true;
     }
 
+    //---------//
+    // cleanup //
+    //---------//
     /**
      * This is called when we discover that a column of candidate(s) is wrong,
      * so that all related data inserted in sig is removed.
@@ -252,7 +259,7 @@ public abstract class TimeColumn
      */
     public Map<Staff, AbstractTimeInter> getTimeInters ()
     {
-        Map<Staff, AbstractTimeInter> times = new TreeMap<>(Staff.byId);
+        final Map<Staff, AbstractTimeInter> times = new TreeMap<>(Staff.byId);
 
         for (Map.Entry<Staff, TimeBuilder> entry : builders.entrySet()) {
             times.put(entry.getKey(), entry.getValue().getTimeInter());
@@ -261,6 +268,9 @@ public abstract class TimeColumn
         return times;
     }
 
+    //-----------------//
+    // getValueVectors //
+    //-----------------//
     /**
      * Report the system vector of values for each time value found.
      * A vector is an array, one element per staff, the element being the staff candidate
@@ -289,32 +299,26 @@ public abstract class TimeColumn
 
             // Whole candidate signatures, if any, in this staff
             for (Inter inter : builder.wholes) {
-                AbstractTimeInter whole = (AbstractTimeInter) inter;
-                TimeValue time = whole.getValue();
-                AbstractTimeInter[] vector = values.get(time);
-
-                if (vector == null) {
-                    values.put(time, vector = new AbstractTimeInter[staves.size()]);
-                }
+                final AbstractTimeInter whole = (AbstractTimeInter) inter;
+                final AbstractTimeInter[] vector = values.computeIfAbsent(
+                        whole.getValue(),
+                        t -> new AbstractTimeInter[staves.size()]);
 
                 if ((vector[index] == null) || (inter.getGrade() > vector[index].getGrade())) {
                     vector[index] = whole;
                 }
             }
 
-            // Num/Den pair candidate signatures, if any
+            // Num/Den pair candidate signatures, if any, in this staff
             for (Inter nInter : builder.nums) {
-                TimeNumberInter num = (TimeNumberInter) nInter;
+                final TimeNumberInter num = (TimeNumberInter) nInter;
 
                 for (Relation rel : sig.getRelations(num, TimeTopBottomRelation.class)) {
-                    TimeNumberInter den = (TimeNumberInter) sig.getOppositeInter(nInter, rel);
-                    TimePairInter pair = TimePairInter.createAdded(num, den);
-                    TimeValue time = pair.getValue();
-                    AbstractTimeInter[] vector = values.get(time);
-
-                    if (vector == null) {
-                        values.put(time, vector = new AbstractTimeInter[staves.size()]);
-                    }
+                    final TimeNumberInter den = (TimeNumberInter) sig.getOppositeInter(nInter, rel);
+                    final TimePairInter pair = TimePairInter.createAdded(num, den);
+                    final AbstractTimeInter[] vector = values.computeIfAbsent(
+                            pair.getValue(),
+                            t -> new AbstractTimeInter[staves.size()]);
 
                     if ((vector[index] == null) || (pair.getGrade() > vector[index].getGrade())) {
                         vector[index] = pair;
@@ -326,6 +330,9 @@ public abstract class TimeColumn
         return values;
     }
 
+    //----------------//
+    // purgeUnaligned //
+    //----------------//
     /**
      * Check that all candidates are vertically aligned.
      * When processing system header, candidates are aligned by construction.
@@ -380,6 +387,8 @@ public abstract class TimeColumn
 
         return -1; // Failed
     }
+
+    //~ Static Methods -----------------------------------------------------------------------------
 
     //----------------//
     // getMaxDxOffset //

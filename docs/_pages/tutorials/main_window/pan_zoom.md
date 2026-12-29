@@ -26,7 +26,7 @@ It can be adjusted in the range [1:8 to 32:1] by several means:
 
 * By using the vertical slider located on the left side of the sheet window.
 * By using the mouse wheel while holding the `Ctrl` key pressed.
-* On the numeric keypad:
+* On the numeric keypad (while holding the `Ctrl` key pressed):
   - Key `+` to zoom in,
   - Key `-` to zoom out,
   - Key `0` to reset zoom.

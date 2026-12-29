@@ -138,7 +138,7 @@ public class LinksStep
 
         // Reduction
         watch.start("reduceLinks");
-        new SigReducer(system, true).reduceLinks();
+        new SigReducer(system).reduceLinks();
 
         // Aggregate tremolos whenever needed
         TremoloInter.aggregate(system);

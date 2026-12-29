@@ -45,6 +45,7 @@ import org.audiveris.omr.sig.SIGraph;
 import org.audiveris.omr.sig.inter.HeadInter;
 import org.audiveris.omr.sig.inter.Inter;
 import org.audiveris.omr.sig.inter.LedgerInter;
+import org.audiveris.omr.text.tesseract.TesseractOrder;
 import org.audiveris.omr.ui.BoardsPane;
 import org.audiveris.omr.util.StopWatch;
 
@@ -152,6 +153,69 @@ public class SheetScanner
         return img;
     }
 
+    //------------//
+    // getGrayInk //
+    //------------//
+    /**
+     * For the LSTM engine, which reads gray levels better than black and white: the
+     * initial gray image wherever the clean image has ink (within a margin), white
+     * elsewhere. Staff lines, heads and the other erased items stay erased, while the
+     * letters keep their anti-aliased edges.
+     *
+     * @param clean the clean (black and white) image
+     * @return the gray image masked by the clean ink, or the clean image if no gray
+     */
+    private BufferedImage getGrayInk (BufferedImage clean)
+    {
+        final ByteProcessor gray = sheet.getPicture().getSource(Picture.SourceKey.GRAY);
+
+        if ((gray == null) || (gray.getWidth() != clean.getWidth())
+                || (gray.getHeight() != clean.getHeight())) {
+            return clean;
+        }
+
+        final int w = clean.getWidth();
+        final int h = clean.getHeight();
+        final int r = constants.grayInkMargin.getValue();
+        final ByteProcessor ink = new ByteProcessor(clean);
+
+        // Dilate the ink by r pixels, horizontally then vertically
+        final boolean[] row = new boolean[w * h];
+        for (int y = 0; y < h; y++) {
+            int last = Integer.MIN_VALUE / 2; // Abscissa of the last ink pixel seen
+            for (int x = 0; x < w + r; x++) {
+                if ((x < w) && (ink.get(x, y) < 128)) {
+                    last = x;
+                }
+                final int x0 = x - r;
+                if ((x0 >= 0) && (x - last <= 2 * r)) {
+                    row[y * w + x0] = true;
+                }
+            }
+        }
+
+        final ByteProcessor dst = new ByteProcessor(w, h);
+        for (int x = 0; x < w; x++) {
+            int last = Integer.MIN_VALUE / 2;
+            for (int y = 0; y < h + r; y++) {
+                if ((y < h) && row[y * w + x]) {
+                    last = y;
+                }
+                final int y0 = y - r;
+                if (y0 >= 0) {
+                    dst.set(x, y0, (y - last <= 2 * r) ? gray.get(x, y0) : 255);
+                }
+            }
+        }
+
+        final BufferedImage result = dst.getBufferedImage();
+        if (constants.saveTextsBuffer.isSet()) {
+            ImageUtil.saveOnDisk(result, sheet.getId(), "text-gray");
+        }
+
+        return result;
+    }
+
     //-----------//
     // scanSheet //
     //-----------//
@@ -174,7 +238,8 @@ public class SheetScanner
             logger.debug("scanSheet lan:{} on {}", languages, sheet);
             watch.start("OCR recognize");
 
-            return OcrUtil.scan(image, OCR.LayoutMode.MULTI_BLOCK, languages, sheet, sheet.getId());
+            final BufferedImage ocrImage = TesseractOrder.useLstm() ? getGrayInk(image) : image;
+            return OcrUtil.scan(ocrImage, OCR.LayoutMode.MULTI_BLOCK, languages, sheet, sheet.getId());
         } finally {
             if (constants.printWatch.isSet()) {
                 watch.print();
@@ -201,6 +266,11 @@ public class SheetScanner
         private final Constant.Boolean saveTextsBuffer = new Constant.Boolean(
                 false,
                 "Should we save texts buffer on disk?");
+
+        private final Constant.Integer grayInkMargin = new Constant.Integer(
+                "pixels",
+                2,
+                "LSTM: margin around the clean ink where the gray image is kept");
 
         private final Scale.Fraction staffHorizontalMargin = new Scale.Fraction(
                 0.25,

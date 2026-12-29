@@ -3,25 +3,27 @@
 This document describes the current internationalization (aka i18n) of the Audiveris application,
 in order to make Audiveris more accessible to anyone interested around the world.
 
-- [First steps](#first-steps)
+- [Early steps](#early-steps)
 - [Concrete objectives](#concrete-objectives)
 - [Implementation](#implementation)
 
-## First steps
+## Early steps
 
 Since its inception, Audiveris has been developed in English
 — including source code, comments, issue reports, pull requests, discussions, and so on.  
 This choice was driven by practical considerations, aimed at facilitating contributions
 of software engineers to this community-developed software.
 
-Beyond the developers, the first users themselves used English terms to interact with the program.  
-To make the application accessible to non-English speakers, a first step involved translating some menus
-in the graphical user interface into French.
+Beyond the developers, the first users themselves used English terms to interact with the program.
 
-With the help of knowledgeable users, we recently decided to undertake a full translation into French.
+To make the application accessible to non-English speakers, a very early step (circa 2020?)
+involved translating a few pull-down menus in the graphical user interface into French.
 
-Furthermore, this should build/validate/improve the technical foundations
-for opening the application to external languages, which is precisely the goal of internationalization.
+In July 2026, with the help of knowledgeable users, we decided this time to undertake a full translation into French.
+
+Doing so, we acknowledged that we had to build/validate/improve the technical foundations
+for really opening the application to various external languages beyond English (and French)
+-- precisely the goal of internationalization.
 
 ## Concrete objectives
 
@@ -37,6 +39,8 @@ knowing that we are focusing more on the end user than the developer.
     - We must stick to the English keywords
 - on the log (log window, log file)
     - We can stick to English for messages levels DEBUG and TRACE, since they are meant for the developer
+    - Also, an INFO message, when triggered by a VIP element, 
+    is in fact a kind of debugging instruction and thus left out of the I18N
 - on print-outs
     - Same as for messages
 
@@ -219,7 +223,24 @@ using the mandatory `.toolTipText` suffix:
 | French | Shape_fr.properties | MORDENT_INVERTED.toolTipText = Mordant sans ligne verticale |
 | Romanian | Shape_ro.properties | MORDENT_INVERTED.toolTipText = Mordent fără linie verticală |
 
-### Elaboration problems
+#### Plain messages
+
+They represent the vast majority of messages.
+
+Their key is generally a concatenation of words separated by a dot. For instance:
+
+> confirm.multiple.delete                     = Do you confirm this multiple deletion?
+
+Some messages expect parameters. For instance:
+
+> deleting.in.staff.header                    = Deleting {0} in header of staff#{1}
+
+The parameters are always numbered from 0, 1, etc and are provided in this order by the Java code.
+
+By convention, they appear in the same order in the English message value.  
+But it's up to the target language to possibly reorder these parameters according to the language specificities.
+
+### Elaboration technical problems
 
 During the work of internationalizing the existing classes, we stumbled upon problems
 related to the elaboration of some key classes and especially the order of this elaboration.
@@ -241,7 +262,7 @@ The sequence is thus:
     3. The `LogUtil.initialize()` initializes the logging tool
     (including the logging file in the user config folder)
 3. `Main.readLocale()` is called from `Main.`
-    1. It retrieves the value of the `locale` Constant
+    1. It retrieves the value of the `locale` Constant, persisted in the user config file
       (this requires the classes `Constant`, `ConstantManager`, `UnitManager`)
     2. It sets the Locale default with this value.
 
@@ -266,13 +287,168 @@ Plugins chargés depuis C:\Users\herve\AppData\Roaming\AudiverisLtd\audiveris\co
 Langues OCR installées : deu,eng,fra,ita,ron
 ```
 
-Notice that the `LogUtil.initialize()` method results in a couple of log messages
-(Logging configuration found at ..., Logging to file ...)
-at a moment when the user locale has not yet been set.
-To circumvent this, the `LogUtil` class memorizes "differed messages", recording just the logging level and the message key.
-And later, when the user locale has been set, the `Main` class recalls the recorded "differed messages"
+Note that the `LogUtil.initialize()` method results in a couple of log messages
+("Logging configuration found at ...", "Logging to file ...")
+*at a moment when the user locale has not yet been set*.  
+To circumvent this, the `LogUtil` class memorizes "differed messages",
+recording just the logging level and the message key.  
+And later, when the user locale has finally been set, the `Main` class recalls the recorded "differed messages"
 and translates them on-the-fly into concrete localized log messages.
+
+### Numbers
+
+Now than the pure I18N step is nearly over, here are a few figures (on Dec 2026):
+
+| What                   | Number   | Comments 
+| :--                    | :--      | :-- 
+| Java classes impacted  | 147 + 33 | Bundle + ResourceMap
+| Components             | 72       | Including the `GlobalMessages` component
+| Message keys           | 2123     | TO BE VERIFIED
+| Languages              | 7        |
+| Message values         | 16546    | TO BE VERIFIED
+
+
+## Languages and contributors
+
+As of this writing (Dec 2026), we have:
+
+| Code  | Language  | Contributor account          | Contributor name
+| :--   | :--       | :--                          | :--
+| de    | German    | [drohdekage]                 | D_R-K
+| en    | English   | [hbitteur]                   | Hervé Bitteur 
+| fi    | Finnish   | [jukkakahkonen]              | Jukka Kähkönen 
+| fr    | French    | [skuntzmann]<br>[JLWALTENER] | Sylvain Kuntzmann <br> Jean-Louis Waltener
+| ro    | Romanian  | [SilverGreen93]              | Mihai Vasiliu
+| zh    | Simplified Chinese  | [tangrong486]      | ??? 
+| zh_TW | Traditional Chinese | [Lucas0623z]       | Yuexuan Zhang 
+
+[Lucas0623z] also proofread existing translations: the Simplified Chinese texts were refined,
+and lost arguments, duplicated keys and leftovers were fixed in German, Finnish, French and Romanian
+(pull requests #1191 and #1198).
+
+
+## Use of Weblate
+
+The translations are edited on Hosted Weblate:
+<https://hosted.weblate.org/projects/audiveris/>
+
+Weblate reads and writes the `.properties` files of the Audiveris repository
+(branch `development`, Java `.properties` format, UTF-8).
+There is one Weblate component per resource bundle (for example `GlobalMessages`, `EditorMenu`
+or `OmrGui`), plus `args4j-messages` for the command line, and a `glossary`.
+English is the source of every component.
+
+### Rules
+
+| What                                                  | Where                                       |
+| :--                                                   | :--                                         |
+| Keys (left of `=`): create, rename, delete            | Audiveris repository only, never in Weblate |
+| English values (the source texts)                     | Audiveris repository                        |
+| Values of the other languages (the translations)      | Weblate only, never directly in Git         |
+
+There is no exception, not even for a mechanical change such as adding `{1}` to a message in
+all languages.
+When many translations must change at once, a Weblate administrator can do a bulk replace.
+
+### For translators
+
+1. Open the project page and sign in (a GitHub login works).
+2. Choose a language, then a component.
+   Untranslated strings and strings flagged "Needs editing" come first.
+3. Type the translation and save. Reviewers approve the translations afterwards.
+4. Use the `glossary` component for the common vocabulary (staff, slot, stem, beam, ...).
+
+Points to watch:
+
+- **Placeholders** such as `{0}`, `{1}` or `%s` must be kept, with the same numbers.
+  They can be moved within the sentence. Weblate flags missing or extra ones.
+- **Apostrophes**: write a plain apostrophe `'` in every component,
+  except in `args4j-messages` where it must be doubled `''`,
+  because this bundle is passed as is to `java.text.MessageFormat`.
+- **Strings which are not translatable** (icons, shortcuts, URLs, technical identifiers)
+  are flagged read-only in Weblate. Leave them as they are.
+- For a new language, ask a Weblate administrator: the language is added in Weblate
+  and its files are created automatically.
+
+### For developers
+
+To add or change an English text:
+
+1. Edit the English `.properties` file in the repository (new key, new or modified value).
+2. Push. A webhook (`https://hosted.weblate.org/hooks/github/`) tells Weblate,
+   which shows the new keys as untranslated strings in each language.
+3. When only an English value is changed (for example to add a `{1}` argument),
+   the translations that lack it are flagged in Weblate and the translators fix them.
+
+A key which is removed from the English file is removed from the translations by Weblate.
+A key which is renamed is seen as a new, untranslated key:
+the translators must translate it again, unless an administrator copies the old translations.
+
+### From Weblate back to the repository
+
+1. A translator saves a translation in Weblate.
+2. About 24 hours after the last edit, Weblate commits it
+   and pushes it to a branch of a fork of the repository (it does not push to `Audiveris` itself).
+3. A pull request from that branch to `development` is opened by a Weblate administrator
+   and merged like any other.
+4. Weblate then pulls `development` again.
+
+Weblate rewrites each translation file it touches from the aligned form `key   = value`
+to `key=value`, so such a pull request can show a large diff.
+`git diff -w` shows the real changes.
+
+Weblate merges `development` into its own branch (it does not rebase),
+so its history only grows and its pushes are always fast-forward.
+A conflict can only happen when the same translation file is modified both in Git and in Weblate,
+which the rules above avoid.
+When a conflict occurs anyway, translators can keep working in Weblate
+while an administrator solves it.
+
+## CheckTranslations tool
+
+`CheckTranslations` is a developer utility that reports on the translations
+found in the `.properties` files.
+It only reads the files and never modifies them.
+By default it always exits with status 0, so that it cannot break a build.
+
+It depends only on the JDK, so it can be run directly from its source file:
+
+```sh
+java app/src/main/java/org/audiveris/omr/misc/CheckTranslations.java [options] [folder]
+```
+
+Options:
+
+| Option                  | Meaning
+| :--                     | :--
+| `--locales=zh,zh_TW`    | Check only these locales (default: all locales found)
+| `--details`             | List each missing key, and each value identical to English
+| `--markdown=report.md`  | Also write the report as a Markdown file, for example to paste into an issue
+| `--strict`              | Exit with status 1 if any error is found
+
+For each base (English) file and each locale, the report gives:
+
+- the translation coverage, counting only the keys which need a translation
+  (icons, shortcuts, URLs and pure `${...}` references are left aside),
+- the missing keys, and the keys that no longer exist in the English file,
+- the **errors**, which break or lose information at runtime:
+  invalid `MessageFormat` patterns, arguments (`{0}`...) or `String.format` specifiers (`%s`...)
+  that differ from the English value, a byte order mark, invalid UTF-8,
+  a translated file without its English file,
+- the **warnings**, which are suspicious but may be legitimate:
+  different `${...}` references or HTML tags, several mnemonic markers, duplicated keys,
+  obsolete keys, mistyped arguments such as `{0]`.
+
 
 
 ---
-[JSR296]:   https://www.oracle.com/technical-resources/articles/javase/swingappfr.html
+[JSR296]:           https://www.oracle.com/technical-resources/articles/javase/swingappfr.html
+
+[drohdekage]:       https://github.com/drohdekage
+[hbitteur]:         https://github.com/hbitteur
+[JLWALTENER]:       https://github.com/JLWALTENER
+[jukkakahkonen]:    https://github.com/jukkakahkonen
+[Lucas0623z]:       https://github.com/Lucas0623z
+[SilverGreen93]:    https://github.com/SilverGreen93
+[skuntzmann]:       https://github.com/skuntzmann
+[tangrong486]:      https://github.com/tangrong486

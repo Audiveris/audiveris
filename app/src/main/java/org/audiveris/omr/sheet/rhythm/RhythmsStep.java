@@ -258,15 +258,20 @@ public class RhythmsStep
 
                         if (center != null) {
                             final MeasureStack stack = sig.getSystem().getStackAt(center);
-                            impact.add(stack);
 
-                            if (inter instanceof BarlineInter
-                                    || inter instanceof StaffBarlineInter) {
-                                if ((task instanceof RemovalTask && (opKind == OpKind.UNDO))
-                                        || (task instanceof AdditionTask
-                                                && (opKind != OpKind.UNDO))) {
-                                    // Add next stack as well
-                                    impact.add(stack.getNextSibling());
+                            if (stack == null) {
+                                logger.warn("No measure stack around {} at {}", inter, center);
+                            } else {
+                                impact.add(stack);
+
+                                if (inter instanceof BarlineInter
+                                        || inter instanceof StaffBarlineInter) {
+                                    if ((task instanceof RemovalTask && (opKind == OpKind.UNDO))
+                                            || (task instanceof AdditionTask
+                                                    && (opKind != OpKind.UNDO))) {
+                                        // Add next stack as well
+                                        impact.add(stack.getNextSibling());
+                                    }
                                 }
                             }
                         }

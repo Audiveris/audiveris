@@ -43,6 +43,7 @@ import org.audiveris.omr.sheet.SheetStub;
 import org.audiveris.omr.sheet.Staff;
 import org.audiveris.omr.sheet.StaffManager;
 import org.audiveris.omr.sheet.grid.StaffProjector;
+import org.audiveris.omr.sheet.stem.FreeStemScaler;
 import org.audiveris.omr.sheet.stem.StemScaler;
 import org.audiveris.omr.sig.ui.InterController;
 import org.audiveris.omr.step.OmrStep;
@@ -1009,6 +1010,30 @@ public class BookActions
         // Display popup menu
         final JFrame frame = OMR.gui.getFrame();
         popup.show(frame, frame.getWidth() / 6, frame.getHeight() / 4);
+    }
+
+    //--------------//
+    // plotFreeStem //
+    //--------------//
+    /**
+     * Action that allows to display the plot of stem free length.
+     *
+     * @param e the event that triggered this action
+     */
+    @Action(enabledProperty = STUB_AVAILABLE)
+    public void plotFreeStem (ActionEvent e)
+    {
+        SheetStub stub = StubsController.getCurrentStub();
+
+        if (stub == null) {
+            return;
+        }
+
+        if (stub.isDone(OmrStep.STEMS)) {
+            new FreeStemScaler(stub.getSheet()).displayChart();
+        } else {
+            logger.info(ct.trans("no.stem.data"));
+        }
     }
 
     //----------//

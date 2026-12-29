@@ -41,9 +41,11 @@ import org.slf4j.LoggerFactory;
 
 import java.awt.Point;
 import java.awt.Rectangle;
+import java.awt.geom.Point2D;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashSet;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Objects;
@@ -313,9 +315,17 @@ public class HeadChordInter
         if ((stem != null) && !stem.isRemoved()) {
             final Set<Relation> rels = sig.getRelations(stem, FlagStemRelation.class);
 
+            // Before graph reduction, several glyph compounds may represent the same flag.
+            // Count equal shapes attached at the same point on this stem only once.
+            record Attachment(Shape shape, Point2D point) {}
+            final Set<Attachment> seen = (rels.size() > 1) ? new HashSet<>() : null;
             for (Relation rel : rels) {
-                AbstractFlagInter flagInter = (AbstractFlagInter) sig.getOppositeInter(stem, rel);
-                count += flagInter.getValue();
+                final AbstractFlagInter flag = (AbstractFlagInter) sig.getOppositeInter(stem, rel);
+                final Point2D point = ((FlagStemRelation) rel).getExtensionPoint();
+                if ((seen == null) || (point == null)
+                        || seen.add(new Attachment(flag.getShape(), point))) {
+                    count += flag.getValue();
+                }
             }
         }
 
