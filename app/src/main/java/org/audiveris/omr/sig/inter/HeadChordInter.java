@@ -369,12 +369,40 @@ public class HeadChordInter
                 HeadInter head = slur.getHead(HorizontalSide.LEFT);
 
                 if ((head != null) && head.getShape().isSmallHead()) {
-                    return (SmallChordInter) head.getChord();
+                    final SmallChordInter small = (SmallChordInter) head.getChord();
+
+                    if (!isLinkedElsewhere(small)) {
+                        return small;
+                    }
                 }
             }
         }
 
         return null;
+    }
+
+    //-------------------//
+    // isLinkedElsewhere //
+    //-------------------//
+    /**
+     * Report whether the provided grace chord, or another chord of its beam group,
+     * has a direct link to a standard chord, which then takes precedence over a slur.
+     */
+    private boolean isLinkedElsewhere (SmallChordInter small)
+    {
+        final BeamGroupInter group = small.getBeamGroup();
+        final List<? extends AbstractChordInter> chords = (group != null) ? group.getChords()
+                : List.of(small);
+
+        for (AbstractChordInter chord : chords) {
+            for (Relation rel : sig.getRelations(chord, ChordGraceRelation.class)) {
+                if (!(sig.getOppositeInter(chord, rel) instanceof SmallChordInter)) {
+                    return true;
+                }
+            }
+        }
+
+        return false;
     }
 
     //----------------//
