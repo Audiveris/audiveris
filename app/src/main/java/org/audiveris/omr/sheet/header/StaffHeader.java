@@ -100,6 +100,8 @@ public class StaffHeader
     /** Abscissa range for time. */
     public Range timeRange;
 
+    //~ Constructors -------------------------------------------------------------------------------
+
     /**
      * No-argument constructor needed for JAXB.
      */
@@ -107,8 +109,6 @@ public class StaffHeader
     {
         this.start = 0;
     }
-
-    //~ Constructors -------------------------------------------------------------------------------
 
     /**
      * Creates a new <code>StaffHeader</code> object.

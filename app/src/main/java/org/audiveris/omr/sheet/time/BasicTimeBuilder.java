@@ -28,8 +28,8 @@ import org.audiveris.omr.sig.inter.TimeWholeInter;
 import org.audiveris.omr.util.VerticalSide;
 
 /**
- * A subclass of TimeBuilder specifically meant for extraction outside system header,
- * further down in the system measures.
+ * A subclass of TimeBuilder specifically meant for extraction outside staff header,
+ * further down in the staff measures.
  * <p>
  * Symbol extraction has already been performed, so time-signature shaped symbols are now
  * checked for consistency across all staves of the containing system.
@@ -55,12 +55,18 @@ public class BasicTimeBuilder
 
     //~ Methods ------------------------------------------------------------------------------------
 
+    //---------//
+    // cleanup //
+    //---------//
     @Override
     public void cleanup ()
     {
         throw new UnsupportedOperationException("Not supported yet.");
     }
 
+    //----------------//
+    // findCandidates //
+    //----------------//
     @Override
     protected void findCandidates ()
     {
@@ -72,11 +78,8 @@ public class BasicTimeBuilder
             if (inter.getStaff() == staff) {
                 if (inter instanceof TimeWholeInter) {
                     wholes.add(inter);
-                } else if (inter instanceof TimeNumberInter) {
-                    TimeNumberInter number = (TimeNumberInter) inter;
-                    VerticalSide side = number.getSide();
-
-                    if (side == VerticalSide.TOP) {
+                } else if (inter instanceof TimeNumberInter number) {
+                    if (number.getSide() == VerticalSide.TOP) {
                         nums.add(inter);
                     } else {
                         dens.add(inter);

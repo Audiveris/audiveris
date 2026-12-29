@@ -406,6 +406,24 @@ public abstract class CurvesBuilder
         return false;
     }
 
+    //------------------//
+    // scansBeyondPivot //
+    //------------------//
+    /**
+     * Report whether a curve end must be scanned for a gap, even when it reaches a pivot point.
+     * <p>
+     * When a curve crosses an erased item (bar line, stem), a junction stops the curve ink a few
+     * pixels before the actual continuation of the curve, which starts just beyond that item. For
+     * a long curve, the pivot scan is not enough to bridge all such junctions.
+     *
+     * @param curve the curve to be extended
+     * @return true to also look for a gap beyond a pivot point
+     */
+    protected boolean scansBeyondPivot (Curve curve)
+    {
+        return false;
+    }
+
     //---------------//
     // defineExtArea //
     //---------------//
@@ -555,6 +573,11 @@ public abstract class CurvesBuilder
 
                     // Check beyond pivot: scan arcs starting at pivot
                     scanPivot(ext, pivot, rookies);
+
+                    if (scansBeyondPivot(ext.curve)) {
+                        // Check beyond gap, too (see scansBeyondPivot())
+                        scanGap(ext, rookies);
+                    }
                 } else {
                     // Check beyond gap: scan arcs starting in extension window
                     scanGap(ext, rookies);
@@ -690,16 +713,18 @@ public abstract class CurvesBuilder
     /**
      * Retrieve all arcs within reach from curve end (over some white gap)
      *
-     * @param ext extension (on 'reverse' side)
+     * @param ext        extension (on 'reverse' side)
+     * @param junctionOk true to accept an arc end with a junction point
      * @return the set of (new) reachable arcs
      */
-    private Set<ArcView> findReachableArcs (Extension ext)
+    private Set<ArcView> findReachableArcs (Extension ext,
+                                            boolean junctionOk)
     {
         final Set<ArcView> reachableArcs = new LinkedHashSet<>();
         final Area area = defineExtArea(ext.curve);
 
         if (area != null) {
-            addArcsIn(area, ext, false, reachableArcs);
+            addArcsIn(area, ext, false, junctionOk, reachableArcs);
         }
 
         return reachableArcs;
@@ -746,6 +771,7 @@ public abstract class CurvesBuilder
                             lookupArea(ce, uv, t + params.gapBoxLength),
                             ext,
                             true,
+                            false,
                             reachableArcs);
                 }
             }
@@ -762,15 +788,21 @@ public abstract class CurvesBuilder
      * <p>
      * Across a beam, an arc end may carry a junction: where the curve ink merges with the beam,
      * the vertical runs are long enough to stop the arc there.
+     * <p>
+     * Similarly, when the curve end is a free end point, bridging the gap is the only way to
+     * extend the curve, so we also accept an arc end which carries a junction, as found where
+     * the curve ink crossed an erased item (bar line, stem).
      *
      * @param area          the lookup area
      * @param ext           extension (on 'reverse' side)
      * @param acrossBeam    true to accept an arc end with a junction point
+     * @param junctionOk    true to accept an arc end with a junction point
      * @param reachableArcs (output) the set of arcs within reach
      */
     private void addArcsIn (Area area,
                             Extension ext,
                             boolean acrossBeam,
+                            boolean junctionOk,
                             Set<ArcView> reachableArcs)
     {
         final Rectangle box = area.getBounds();
@@ -786,7 +818,7 @@ public abstract class CurvesBuilder
                     ArcView arcView = ext.curve.getArcView(arc, reverse);
                     Point pivot = arcView.getJunction(!reverse);
 
-                    if ((pivot == null) || acrossBeam) {
+                    if ((pivot == null) || acrossBeam || junctionOk) {
                         reachableArcs.add(arcView);
                         ext.browsed.add(arc);
                     }
@@ -1017,8 +1049,12 @@ public abstract class CurvesBuilder
     private void scanGap (Extension ext,
                           List<Extension> rookies)
     {
+        // If the curve end carries no junction point, it is a free end point, so bridging
+        // the gap is the only way to continue the curve
+        final boolean junctionOk = ext.curve.getJunction(reverse) == null;
+
         // Find arcs within reach
-        final Set<ArcView> reachables = findReachableArcs(ext);
+        final Set<ArcView> reachables = findReachableArcs(ext, junctionOk);
         final Set<ArcView> pastBeams = bridgesBeams() ? findArcsPastBeams(ext)
                 : new LinkedHashSet<>();
 

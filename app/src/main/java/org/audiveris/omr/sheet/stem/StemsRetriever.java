@@ -869,8 +869,7 @@ public class StemsRetriever
         final double slope = beams.get(0).getSig().getSystem().getSheet().getSkew().getSlope();
 
         Comparator<Inter> fromRef = (i1,
-                                     i2) ->
-        {
+                                     i2) -> {
             final AbstractBeamInter b1 = (AbstractBeamInter) i1;
             final AbstractBeamInter b2 = (AbstractBeamInter) i2;
             return Double.compare(

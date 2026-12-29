@@ -23,6 +23,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
+import static org.junit.Assert.assertTrue;
 
 public class FlagAttachmentTest
 {
@@ -149,6 +151,22 @@ public class FlagAttachmentTest
         addFlag(chord, Shape.FLAG_1, 90);
         addFlag(chord, Shape.FLAG_2, 90);
         assertEquals(new Rational(1, 32), chord.getDuration());
+    }
+
+    @Test
+    public void slashedSmallFlagsSlashTheChord ()
+    {
+        var plain = noteAt(20, true);
+        addFlag(plain, Shape.SMALL_FLAG_DOWN, 150);
+        assertFalse(plain.hasSlash());
+
+        var up = noteAt(80, false);
+        addFlag(up, Shape.SMALL_FLAG_SLASH, 90);
+        assertTrue(up.hasSlash());
+
+        var down = noteAt(140, true);
+        addFlag(down, Shape.SMALL_FLAG_SLASH_DOWN, 150);
+        assertTrue(down.hasSlash());
     }
 
     @Test

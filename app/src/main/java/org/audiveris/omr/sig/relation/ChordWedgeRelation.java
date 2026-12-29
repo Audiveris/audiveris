@@ -22,6 +22,7 @@
 package org.audiveris.omr.sig.relation;
 
 import org.audiveris.omr.sig.inter.Inter;
+import org.audiveris.omr.sig.inter.WedgeInter;
 import org.audiveris.omr.util.HorizontalSide;
 import static org.audiveris.omr.util.HorizontalSide.LEFT;
 import static org.audiveris.omr.util.HorizontalSide.RIGHT;
@@ -87,8 +88,9 @@ public class ChordWedgeRelation
     {
         if (side == null) {
             final Inter chord = e.getEdgeSource();
-            final Inter wedge = e.getEdgeTarget();
-            side = (wedge.getCenter().x < chord.getCenter().x) ? RIGHT : LEFT;
+            final WedgeInter wedge = (WedgeInter) e.getEdgeTarget();
+            final HorizontalSide near = (wedge.getCenter().x < chord.getCenter().x) ? RIGHT : LEFT;
+            side = (wedge.getChord(near) == chord) ? near.opposite() : near;
         }
     }
 
@@ -120,7 +122,8 @@ public class ChordWedgeRelation
     @Override
     public boolean isSingleTarget ()
     {
-        return true;
+        // A chord can end a wedge and start the next one, or be linked to both sides of a wedge
+        return false;
     }
 
     //----------//
