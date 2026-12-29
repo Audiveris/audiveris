@@ -33,6 +33,7 @@ import org.audiveris.omr.image.ImageUtil;
 import static org.audiveris.omr.image.PixelSource.BACKGROUND;
 import static org.audiveris.omr.image.PixelSource.FOREGROUND;
 import org.audiveris.omr.image.Template;
+import org.audiveris.omr.math.Rational;
 import org.audiveris.omr.run.Orientation;
 import org.audiveris.omr.run.RunTable;
 import org.audiveris.omr.run.RunTableFactory;
@@ -47,6 +48,8 @@ import org.audiveris.omr.sheet.ui.PixelBoard;
 import org.audiveris.omr.sheet.ui.ScrollImageView;
 import org.audiveris.omr.sig.SIGraph;
 import org.audiveris.omr.sig.inter.AbstractBeamInter;
+import org.audiveris.omr.sig.inter.AbstractChordInter;
+import org.audiveris.omr.sig.inter.HeadChordInter;
 import org.audiveris.omr.sig.inter.HeadInter;
 import org.audiveris.omr.sig.inter.Inter;
 import org.audiveris.omr.sig.inter.LyricItemInter;
@@ -67,12 +70,12 @@ import java.awt.Point;
 import java.awt.Rectangle;
 import java.awt.geom.Area;
 import java.awt.image.BufferedImage;
-import java.util.regex.Pattern;
 import java.util.ArrayList;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 
 /**
  * Class <code>SymbolsFilter</code> prepares a sheet image to allow the retrieval of symbols.
@@ -91,8 +94,7 @@ public class SymbolsFilter
      * A word that is one letter amid punctuation, the way a sign drawn in a text font is
      * read: a segno comes back as "./S/.". A digit is not a letter, so "2." is not one.
      */
-    private static final Pattern ONE_LETTER_AMID_PUNCTUATION = Pattern.compile(
-            "^\\W*\\p{L}\\W*$");
+    private static final Pattern ONE_LETTER_AMID_PUNCTUATION = Pattern.compile("^\\W*\\p{L}\\W*$");
 
     //~ Static fields/initializers -----------------------------------------------------------------
 
@@ -244,6 +246,10 @@ public class SymbolsFilter
                 0.6,
                 "Minimum contextual grade to hide a head");
 
+        private final Constant.Ratio minHeadChordContextualGrade = new Constant.Ratio(
+                0.8,
+                "Minimum contextual grade to hide a head chord");
+
         private final Constant.Ratio minStemContextualGrade = new Constant.Ratio(
                 0.7,
                 "Minimum contextual grade to hide a stem");
@@ -304,13 +310,17 @@ public class SymbolsFilter
         protected boolean canHide (Inter inter)
         {
             final double ctxGrade = inter.getBestGrade();
+            //
+            //            if (inter instanceof StemInter) {
+            //                return ctxGrade >= constants.minStemContextualGrade.getValue();
+            //            }
+            //
+            //            if (inter instanceof HeadInter) {
+            //                return ctxGrade >= constants.minHeadContextualGrade.getValue();
+            //            }
 
-            if (inter instanceof StemInter) {
-                return ctxGrade >= constants.minStemContextualGrade.getValue();
-            }
-
-            if (inter instanceof HeadInter) {
-                return ctxGrade >= constants.minHeadContextualGrade.getValue();
+            if (inter instanceof HeadChordInter) {
+                return ctxGrade >= constants.minHeadChordContextualGrade.getValue();
             }
 
             return super.canHide(inter);
@@ -382,6 +392,11 @@ public class SymbolsFilter
                         continue;
                     }
 
+                    // Similarly, stems are handled via their containing chord
+                    if (inter instanceof StemInter) {
+                        continue;
+                    }
+
                     // Sentences are handled via their words
                     if (inter instanceof SentenceInter) {
                         continue;
@@ -401,7 +416,6 @@ public class SymbolsFilter
                 systemWeaks = new ArrayList<>();
                 weaksMap.put(system, systemWeaks);
                 weaks.forEach(inter -> inter.accept(this));
-
                 systemWeaks = null;
             }
         }
@@ -479,6 +493,33 @@ public class SymbolsFilter
                     GlyphGroup.SYMBOL);
 
             systemWeaks.addAll(glyphs);
+        }
+
+        //-------//
+        // visit //
+        //-------//
+        /**
+         * Erasing of a chord.
+         * <p>
+         * When the SYMBOLS step is run, we have yet no RestChords, but only HeadChords
+         * (either quarter or half) with no flag identified yet.
+         * <p>
+         * When preparing symbols extraction, we have to make sure that the ink from potential flags
+         * is clearly separated from the stem ink and the head(s) ink.
+         * <p>
+         * To do so, we erase heads and stem when the chord head is a BLACK head (potential flags),
+         * and do NOT erase heads and stem when the chord head is a VOID head (no potential flags).
+         *
+         * @param chord the chord to erase
+         */
+        @Override
+        public void visit (AbstractChordInter chord)
+        {
+            final Rational dur = chord.getDurationSansDotOrTuplet();
+
+            if (dur.compareTo(Rational.QUARTER) <= 0) {
+                super.visit(chord);
+            }
         }
 
         //-------//

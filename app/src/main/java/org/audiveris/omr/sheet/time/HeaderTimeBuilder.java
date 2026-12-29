@@ -69,13 +69,13 @@ import java.util.Map;
 import java.util.Set;
 
 /**
- * A subclass of TimeBuilder specifically meant for extraction from system header.
+ * A subclass of TimeBuilder specifically meant for extraction from one staff header.
  * <p>
  * The staff region that follows the staff clef (and staff key-sig if any) is searched for
  * presence of chunks.
  * <p>
- * A global match can be tried for TimeWholeInter: COMMON_TIME and for CUT_TIME shapes as well
- * as predefined combo shapes like 4/4, 3/4, 6/8, etc.
+ * A global match can be tried for TimeWholeInter: COMMON_TIME and for CUT_TIME shapes,
+ * as well as predefined combo shapes like 4/4, 3/4, 6/8, etc.
  * <p>
  * We also try to combine a numerator and a denominator into a TimePairInter (such as [3,4]),
  * by splitting time area using middle staff line to ease recognition of individual numbers.
@@ -204,21 +204,6 @@ public class HeaderTimeBuilder
     }
 
     //---------//
-    // cleanup //
-    //---------//
-    @Override
-    public void cleanup ()
-    {
-        for (TimeBuilder.TimeKind kind : TimeBuilder.TimeKind.values()) {
-            TimeAdapter adapter = adapters.get(kind);
-
-            if (adapter != null) {
-                adapter.cleanup();
-            }
-        }
-    }
-
-    //---------//
     // canVeto // Copied from PR #1013 of manolo
     //---------//
     /**
@@ -246,6 +231,21 @@ public class HeaderTimeBuilder
         }
 
         return !system.getSig().getRelations(neighbor, BarGroupRelation.class).isEmpty();
+    }
+
+    //---------//
+    // cleanup //
+    //---------//
+    @Override
+    public void cleanup ()
+    {
+        for (TimeBuilder.TimeKind kind : TimeBuilder.TimeKind.values()) {
+            final TimeAdapter adapter = adapters.get(kind);
+
+            if (adapter != null) {
+                adapter.cleanup();
+            }
+        }
     }
 
     //---------------//

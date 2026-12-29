@@ -708,7 +708,7 @@ public class InterFactory
         final List<Inter> headerTimes = new ArrayList<>();
 
         for (Inter inter : systemTimes) {
-            Staff staff = inter.getStaff();
+            final Staff staff = inter.getStaff();
 
             if (inter.getCenter().x < staff.getHeaderStop()) {
                 headerTimes.add(inter);
