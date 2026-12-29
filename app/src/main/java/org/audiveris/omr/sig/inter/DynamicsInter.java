@@ -36,6 +36,7 @@ import org.audiveris.omr.sheet.rhythm.MeasureStack;
 import org.audiveris.omr.sig.relation.ChordDynamicsRelation;
 import org.audiveris.omr.sig.relation.Link;
 import org.audiveris.omr.sig.relation.Relation;
+import org.audiveris.omr.util.Jaxb;
 import org.audiveris.omr.util.VerticalSide;
 
 import org.slf4j.Logger;
@@ -50,7 +51,9 @@ import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 
+import javax.xml.bind.annotation.XmlAttribute;
 import javax.xml.bind.annotation.XmlRootElement;
+import javax.xml.bind.annotation.adapters.XmlJavaTypeAdapter;
 
 /**
  * Class <code>DynamicsInter</code> represents a dynamics indication (such as mf).
@@ -153,6 +156,16 @@ public class DynamicsInter
         //        sounds.put(Shape.DYNAMICS_SFPP, "sfpp");
     }
 
+    //~ Instance fields ----------------------------------------------------------------------------
+
+    // Persistent data
+    //----------------
+
+    /** Whether the dynamics is drawn between parentheses, such as (p). */
+    @XmlAttribute(name = "parentheses")
+    @XmlJavaTypeAdapter(type = boolean.class, value = Jaxb.BooleanPositiveAdapter.class)
+    private boolean parentheses;
+
     //~ Constructors -------------------------------------------------------------------------------
 
     /**
@@ -224,6 +237,19 @@ public class DynamicsInter
     public String getSymbolString ()
     {
         return sigs.get(shape);
+    }
+
+    //----------------//
+    // hasParentheses //
+    //----------------//
+    /**
+     * Report whether this dynamics is drawn between parentheses.
+     *
+     * @return true for a parenthesized dynamics
+     */
+    public boolean hasParentheses ()
+    {
+        return parentheses;
     }
 
     //----------------//
@@ -361,6 +387,19 @@ public class DynamicsInter
                                            Collection<Link> links)
     {
         return searchObsoletelinks(links, ChordDynamicsRelation.class);
+    }
+
+    //----------------//
+    // setParentheses //
+    //----------------//
+    /**
+     * Record whether this dynamics is drawn between parentheses.
+     *
+     * @param parentheses true for a parenthesized dynamics
+     */
+    public void setParentheses (boolean parentheses)
+    {
+        this.parentheses = parentheses;
     }
 
     //------------------------//

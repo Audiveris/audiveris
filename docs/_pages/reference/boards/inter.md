@@ -53,6 +53,10 @@ Button to navigate to the ensemble if any this entity is part of.
 (output)  
 Name of the shape assigned to the `Inter` instance.
 
+## Parentheses
+(input/output)  
+For a dynamics inter, the `( )` box tells whether the sign is drawn between parentheses, such as (_p_).
+
 ## (word)
 (input/output)  
 For a word inter, the modifiable word textual content.

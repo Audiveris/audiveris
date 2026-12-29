@@ -62,6 +62,7 @@ import org.audiveris.omr.sig.inter.BarConnectorInter;
 import org.audiveris.omr.sig.inter.BarlineInter;
 import org.audiveris.omr.sig.inter.BraceInter;
 import org.audiveris.omr.sig.inter.ChordNameInter;
+import org.audiveris.omr.sig.inter.DynamicsInter;
 import org.audiveris.omr.sig.inter.HeadChordInter;
 import org.audiveris.omr.sig.inter.HeadInter;
 import org.audiveris.omr.sig.inter.Inter;
@@ -2281,6 +2282,25 @@ public class InterController
                 }
 
                 sheet.getInterIndex().publish(null); // TODO: publish both parts?
+            }
+        }.execute();
+    }
+
+    //-------------------//
+    // toggleParentheses //
+    //-------------------//
+    /**
+     * Toggles the parentheses around a dynamics.
+     */
+    @UIThread
+    public void toggleParentheses (final DynamicsInter dynamics)
+    {
+        new CtrlTask(DO, "toggleParentheses")
+        {
+            @Override
+            protected void build ()
+            {
+                seq.add(new ParenthesesTask(dynamics));
             }
         }.execute();
     }
