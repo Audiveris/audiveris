@@ -97,6 +97,7 @@ import org.audiveris.omr.sig.relation.ChordPauseRelation;
 import org.audiveris.omr.sig.relation.ChordPedalRelation;
 import org.audiveris.omr.sig.relation.ChordSentenceRelation;
 import org.audiveris.omr.sig.relation.ChordSyllableRelation;
+import org.audiveris.omr.sig.relation.ChordWedgeRelation;
 import org.audiveris.omr.sig.relation.FermataChordRelation;
 import org.audiveris.omr.sig.relation.MarkerBarRelation;
 import org.audiveris.omr.sig.relation.OctaveShiftChordRelation;
@@ -3829,7 +3830,41 @@ public class PartwiseBuilder
             this.wedge = wedge;
             this.side = side;
             this.referenceNote = referenceNote;
-            this.timeOffset = timeOffset;
+            this.timeOffset = (side == RIGHT && isBeyondLastChord()) //
+                    ? referenceNote.getChord().getEndTime()
+                    : timeOffset;
+        }
+
+        /**
+         * Tell whether the wedge ends beyond the last chord of the system in its staff.
+         * There is no next chord in the system to stop such a wedge, so it lasts until chord end.
+         * This does not apply if another wedge starts on the same chord, nor if the last voice of
+         * the measure, after which the stop gets written, ends before the chord does.
+         *
+         * @return true if so
+         */
+        private boolean isBeyondLastChord ()
+        {
+            final AbstractChordInter chord = referenceNote.getChord();
+            final Measure measure = chord.getMeasure();
+            final double xEnd = wedge.getLine1().getX2();
+
+            if ((measure.getStack() != measure.getStack().getSystem().getLastStack())
+                    || (xEnd <= chord.getCenter().x + chord.getBounds().width)
+                    || (chord.getVoice() == null) || (chord.getEndTime() == null)) {
+                return false;
+            }
+
+            final List<Voice> voices = measure.getVoices();
+            final Rational lastEnd = voices.get(voices.size() - 1).getLastChord().getEndTime();
+
+            return ((lastEnd == null) || (lastEnd.compareTo(chord.getEndTime()) >= 0))
+                    && measure.getStandardChords().stream().noneMatch(
+                            c -> c.getStaves().contains(referenceNote.getStaff())
+                                    && (c.getCenter().x > xEnd))
+                    && chord.getSig().getRelations(chord, ChordWedgeRelation.class).stream()
+                            .filter(r -> ((ChordWedgeRelation) r).getSide() == LEFT)
+                            .allMatch(r -> chord.getSig().getOppositeInter(chord, r) == wedge);
         }
     }
 

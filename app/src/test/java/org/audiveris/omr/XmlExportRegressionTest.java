@@ -63,6 +63,7 @@ import javax.xml.parsers.DocumentBuilderFactory;
 /**
  * Regression test that validates Audiveris' conversion of sheet-music images (png/jpg/pdf)
  * to MusicXML, against reference outputs.
+ * An input can also be an {@code .omr} book, for a state that transcription does not produce.
  * <p>
  * The reference folder ({@code data/regression}) holds pairs of files: an input
  * image ({@code file1.png}, {@code file2.pdf}, ...) and the reference MusicXML output
@@ -118,7 +119,7 @@ public class XmlExportRegressionTest
     //~ Static fields/initializers -----------------------------------------------------------------
 
     /** Extensions accepted as input images. */
-    private static final List<String> INPUT_EXTENSIONS = Arrays.asList("png", "jpg", "jpeg", "pdf");
+    private static final List<String> INPUT_EXTENSIONS = Arrays.asList("png", "jpg", "jpeg", "pdf", "omr");
 
     /** Timeout, in seconds, for a single file conversion. */
     private static final long TIMEOUT_SECONDS = TimeUnit.MINUTES.toSeconds(15);

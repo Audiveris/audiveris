@@ -1763,6 +1763,12 @@
         <type>quarter</type>
         <staff>2</staff>
       </note>
+      <direction>
+        <direction-type>
+          <wedge type="stop" spread="18" default-x="22"></wedge>
+        </direction-type>
+        <staff>1</staff>
+      </direction>
     </measure>
     <!--=======================================================-->
     <measure number="5" width="358">
