@@ -72,6 +72,21 @@ public class DynamicsWordTest
     }
 
     @Test
+    public void testJoinSyllables ()
+    {
+        assertEquals("crescendo -", DynamicsWord.joinSyllables("cre - seen - do"));
+        assertEquals("Diminuendo -", DynamicsWord.joinSyllables("Di-mi-nu-en-do"));
+        assertEquals("p crescendo -", DynamicsWord.joinSyllables("p cre - scen - do"));
+        assertEquals("crescendo -", DynamicsWord.joinSyllables("cre - scen - do - - -"));
+        assertEquals("crescendo -", DynamicsWord.joinSyllables("cre - scen - do-"));
+        assertEquals("poco dimin. molto", DynamicsWord.joinSyllables("poco di - min. molto"));
+        assertEquals("crescendo 2", DynamicsWord.joinSyllables("cre - scen - do 2"));
+        assertNull(DynamicsWord.joinSyllables("cre 2 scen do"));
+        assertNull(DynamicsWord.joinSyllables("poco cresc. - - -"));
+        assertNull(DynamicsWord.joinSyllables("Allegro ma non troppo"));
+    }
+
+    @Test
     public void testOf ()
     {
         assertEquals(DynamicsWord.CRESCENDO, DynamicsWord.of("cresc."));
