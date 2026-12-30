@@ -176,15 +176,20 @@ public class ResidualClefBuilder
     {
         final Set<SystemInfo> impactedSystems = new LinkedHashSet<>();
 
-        // Glyphs already offered to some system's candidate pool, whether that attempt recovered
-        // a clef or not -- shared across every processSystem() call in this pass. Without this,
-        // a glyph sitting in the narrow overlap between two adjacent systems' own staffVerticalMargin
-        // zones (confirmed on a real score: the gap between one system's bottom staff and the next
-        // system's top staff) gets offered a second time once the first system's attempt leaves it
-        // unclaimed -- and the classifier throws when asked to evaluate a glyph under a system it
-        // does not actually belong to, since checks run at evaluation time assume system-consistent
-        // geometry. Retrying such a glyph could never succeed differently anyway: the ink itself did
-        // not change between attempts, only which system asked.
+        /**
+         * Glyphs already offered to some system's candidate pool, whether that attempt recovered
+         * a clef or not -- shared across every processSystem() call in this pass.
+         * <p>
+         * Without this, a glyph sitting in the narrow overlap between two adjacent systems' own
+         * staffVerticalMargin zones (confirmed on a real score: the gap between one system's bottom
+         * staff and the next system's top staff) gets offered a second time once the first system's
+         * attempt leaves it unclaimed
+         * -- and the classifier throws when asked to evaluate a glyph under a system it does not
+         * actually belong to, since checks run at evaluation time assume system-consistent
+         * geometry.
+         * Retrying such a glyph could never succeed differently anyway: the ink itself did not
+         * change between attempts, only which system asked.
+         */
         final Set<Glyph> examinedGlyphs = new LinkedHashSet<>();
 
         for (SystemInfo system : sheet.getSystems()) {
@@ -193,9 +198,9 @@ public class ResidualClefBuilder
             }
         }
 
-        // A newly recovered clef must be taken into account by each measure's own cached clef
-        // list -- see Measure#getClefBefore, populated by MeasureFiller from a snapshot of the
-        // SIG -- otherwise pitch of subsequent notes would silently keep ignoring it.
+        // A newly recovered clef must be taken into account by each measure's own cached clef list
+        // -- see Measure#getClefBefore, populated by MeasureFiller from a snapshot of the SIG
+        // -- otherwise pitch of subsequent notes would silently keep ignoring it.
         for (SystemInfo system : impactedSystems) {
             new MeasureFiller(system).process();
         }
@@ -208,11 +213,12 @@ public class ResidualClefBuilder
      * Look for residual clef changes anywhere in the given system, past each staff's header.
      * <p>
      * Every staff of the system is considered together, in one pass, rather than one straight
-     * scan per staff: adjacent staves' own vertical search margins routinely overlap (the same
-     * way adjacent systems' bounds do -- see the cross-system duplication this exact trap caused
-     * for accordion-registration grids), so scanning per staff let the very same clef ink be
-     * independently picked up and recovered under two or three neighboring staves at once. Here,
-     * a candidate cluster is assigned to the single staff whose nearest line is truly closest
+     * scan per staff: adjacent staves' own vertical search margins routinely overlap
+     * (the same way adjacent systems' bounds do -- see the cross-system duplication this exact trap
+     * caused for accordion-registration grids), so scanning per staff let the very same clef ink be
+     * independently picked up and recovered under two or three neighboring staves at once.
+     * <p>
+     * Here, a candidate cluster is assigned to the single staff whose nearest line is truly closest
      * (via {@link Staff#doubleDistanceTo}), never to every staff whose margin happens to reach it.
      *
      * @param system         the system to inspect
@@ -413,11 +419,12 @@ public class ResidualClefBuilder
 
             system.getSig().addVertex(clef);
             logger.info(
-                    ct.trans("recovered.residual.clef"),
-                    clef,
-                    bestStaff.getId(),
-                    clefEval,
-                    evictions.isEmpty() ? "" : ", " + ct.trans("evicted", evictions));
+                    ct.trans(
+                            "recovered.residual.clef",
+                            clef,
+                            bestStaff.getId(),
+                            clefEval,
+                            evictions.isEmpty() ? "" : ", " + ct.trans("evicted", evictions)));
             recovered = true;
         }
 
@@ -428,10 +435,11 @@ public class ResidualClefBuilder
     // findClaimingInter //
     //------------------//
     /**
-     * Report the Inter, if any, that already uses the given glyph -- checked sheet-wide (not just
-     * the glyph's own nearest system) since a glyph near a system boundary can end up claimed
-     * under a neighboring system, as confirmed with the very same trap while building the
-     * accordion-registration residual recoveries.
+     * Report the Inter, if any, that already uses the given glyph.
+     * <p>
+     * -- checked sheet-wide (not just the glyph's own nearest system) since a glyph near a system
+     * boundary can end up claimed under a neighboring system, as confirmed with the very same trap
+     * while building the accordion-registration residual recoveries.
      *
      * @param glyph the glyph to check
      * @return the claiming Inter, or null if the glyph is genuinely unclaimed
@@ -483,40 +491,51 @@ public class ResidualClefBuilder
     private static class Constants
             extends ConstantSet
     {
+        /**
+         * Minimum grade for a residual (mid-staff) clef.
+         * <p>
+         * A much lower floor (0.10) was tried first, on the premise that even a correctly,
+         * completely reassembled compound "routinely" grades only 0.14-0.17
+         * -- but real data (T061 Subitsky, Music for Children) contradicts that premise:
+         * every genuine recovery in that book graded 0.53-0.75, while the 0.10 floor let through a
+         * real false positive -- a quarter rest recovered as a G_CLEF, confirmed by inspecting the
+         * source image at its exact bounds -- graded only 0.084, a coin flip away from that floor.
+         * This restores real margin on both sides:
+         * comfortably below every genuine recovery actually observed,
+         * comfortably above the confirmed false positive.
+         * Restricting acceptance to the clef family alone (CANDIDATE_SHAPES) still holds and is
+         * unaffected by this change.
+         */
         private final Evaluation.Grade residualClefMinGrade = new Evaluation.Grade(
-                0.35,
-                "Minimum grade for a residual (mid-staff) clef. A much lower floor (0.10) was"
-                        + " tried first, on the premise that even a correctly, completely"
-                        + " reassembled compound \"routinely\" grades only 0.14-0.17 -- but real"
-                        + " data (T061 Subitsky, Music for Children) contradicts that premise:"
-                        + " every genuine recovery in that book graded 0.53-0.75, while the 0.10"
-                        + " floor let through a real false positive -- a quarter rest recovered"
-                        + " as a G_CLEF, confirmed by inspecting the source image at its exact"
-                        + " bounds -- graded only 0.084, a coin flip away from that floor. This"
-                        + " restores real margin on both sides: comfortably below every genuine"
-                        + " recovery actually observed, comfortably above the confirmed false"
-                        + " positive. Restricting acceptance to the clef family alone"
-                        + " (CANDIDATE_SHAPES) still holds and is unaffected by this change.");
+                0.4, // 0.35,
+                "Minimum grade for a residual (mid-staff) clef");
 
+        /**
+         * How many ranked classifier guesses to search for a clef-family shape,
+         * rather than requiring it to be the single best guess.
+         * <p>
+         * -- a reclaimed compound built from just a couple of simplified fragments is not
+         * guaranteed to have the correct clef shape as its single top guess, only somewhere near
+         * the top.
+         */
         private final Constant.Integer candidateSearchDepth = new Constant.Integer(
                 "shapes",
                 5,
-                "How many ranked classifier guesses to search for a clef-family shape, rather"
-                        + " than requiring it to be the single best guess -- a reclaimed compound"
-                        + " built from just a couple of simplified fragments is not guaranteed to"
-                        + " have the correct clef shape as its single top guess, only somewhere"
-                        + " near the top.");
+                "How many ranked classifier guesses to search for a clef-family shape.");
 
+        /**
+         * An Inter of a shape in RECLAIMABLE_SHAPES claiming a glyph at or below this grade is
+         * treated as a weak, reclaimable claim rather than a genuine explanation of that ink.
+         * <p>
+         * Confirmed on a real score: a mid-staff clef's own ink, mis-claimed by the main pipeline,
+         * produced a spurious STEM (grade 0.446-0.562) and a spurious NOTEHEAD_VOID (grade
+         * 0.301-0.337),
+         * while genuine notes immediately nearby in the same area graded 0.77 and above
+         * -- set with real margin below the latter and above the former.
+         */
         private final Evaluation.Grade weakClaimGradeCeiling = new Evaluation.Grade(
                 0.65,
-                "An Inter of a shape in RECLAIMABLE_SHAPES claiming a glyph at or below this"
-                        + " grade is treated as a weak, reclaimable claim rather than a genuine"
-                        + " explanation of that ink. Confirmed on a real score: a mid-staff"
-                        + " clef's own ink, mis-claimed by the main pipeline, produced a spurious"
-                        + " STEM (grade 0.446-0.562) and a spurious NOTEHEAD_VOID (grade"
-                        + " 0.301-0.337), while genuine notes immediately nearby in the same area"
-                        + " graded 0.77 and above -- set with real margin below the latter and"
-                        + " above the former.");
+                "An Inter in RECLAIMABLE_SHAPES at or below this grade is treated as weak");
 
         private final Scale.Fraction staffVerticalMargin = new Scale.Fraction(
                 2.0,
@@ -532,27 +551,27 @@ public class ResidualClefBuilder
                 "Minimum weight for a single part to be considered (excludes pixel noise)");
 
         private final Scale.AreaFraction minClefWeight = new Scale.AreaFraction(
-                0.5,
+                0.9, // 0.5,
                 "Minimum total weight for a residual clef candidate");
 
         private final Scale.AreaFraction maxClefWeight = new Scale.AreaFraction(
-                6.0,
+                11.0, // 6.0,
                 "Maximum total weight for a residual clef candidate");
 
         private final Scale.Fraction minClefWidth = new Scale.Fraction(
-                0.6,
+                1.5, // 0.6,
                 "Minimum width for a residual clef candidate");
 
         private final Scale.Fraction maxClefWidth = new Scale.Fraction(
-                4.0,
+                3.7, // 4.0,
                 "Maximum width for a residual clef candidate");
 
         private final Scale.Fraction minClefHeight = new Scale.Fraction(
-                1.5,
+                1.7, // 1.5,
                 "Minimum height for a residual clef candidate");
 
         private final Scale.Fraction maxClefHeight = new Scale.Fraction(
-                5.0,
+                10.0, // 5.0,
                 "Maximum height for a residual clef candidate");
     }
 }
