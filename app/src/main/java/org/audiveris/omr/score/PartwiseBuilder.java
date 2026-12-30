@@ -3548,8 +3548,10 @@ public class PartwiseBuilder
             DirectionType directionType = factory.createDirectionType();
             Wedge pmWedge = factory.createWedge();
 
-            // Spread
-            pmWedge.setSpread(toTenths(wedge.getSpread(side)));
+            // Spread, on the open side only (MusicXML ignores it on the other side)
+            if (side == ((wedge.getShape() == Shape.CRESCENDO) ? RIGHT : LEFT)) {
+                pmWedge.setSpread(toTenths(wedge.getSpread(side)));
+            }
 
             // Staff?
             Staff staff = referenceNote.getStaff();

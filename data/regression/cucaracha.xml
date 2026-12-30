@@ -1720,7 +1720,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="1" spread="0" default-x="-11"></wedge>
+          <wedge type="stop" number="1" default-x="-11"></wedge>
         </direction-type>
         <staff>2</staff>
       </direction>
