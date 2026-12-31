@@ -315,6 +315,8 @@ public enum TextRole
                     }
                 } else if (isAllChords) {
                     return ChordName;
+                } else if (metronomeAllowed && MetronomeInter.isLikely(line)) {
+                    return Metronome;
                 } else {
                     if (lyricsAllowed //
                             ///&& hasVowel //
