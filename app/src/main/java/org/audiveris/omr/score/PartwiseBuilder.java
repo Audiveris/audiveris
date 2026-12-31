@@ -281,6 +281,9 @@ public class PartwiseBuilder
 {
     //~ Static fields/initializers -----------------------------------------------------------------
 
+    /** A staff at this percentage of the normal size, or more, is not a small staff. */
+    private static final int MAX_SMALL_STAFF_SIZE = 90;
+
     private static final Constants constants = new Constants();
 
     private static final Logger logger = LoggerFactory.getLogger(PartwiseBuilder.class);
@@ -3723,13 +3726,17 @@ public class PartwiseBuilder
      */
     private void processStaffSizes (StaffDetails staffDetails)
     {
+        final Integer smallInterline = current.scale.getSmallInterline();
+
+        if (smallInterline == null) {
+            return; // All the staves of the sheet have the same size
+        }
+
+        // The small interline may be the one taken as main interline, when most staves are small
+        final int interline = Math.max(current.scale.getInterline(), smallInterline);
         final List<Staff> staves = current.measure.getPart().getStaves();
 
         for (int i = 0; i < staves.size(); i++) {
-            if (!staves.get(i).isSmall()) {
-                continue;
-            }
-
             final List<Staff> pageStaves = new ArrayList<>();
 
             for (SystemInfo system : current.page.getSystems()) {
@@ -3740,7 +3747,7 @@ public class PartwiseBuilder
                 }
             }
 
-            final BigDecimal percent = staffSizeOf(pageStaves, current.scale.getInterline());
+            final BigDecimal percent = staffSizeOf(pageStaves, interline);
 
             if (percent == null) {
                 continue;
@@ -3764,11 +3771,15 @@ public class PartwiseBuilder
     // staffSizeOf //
     //-------------//
     /**
-     * Report the size of the small staves, as a percentage of the normal interline.
+     * Report the size of the provided staves, as a percentage of the normal interline, if they are
+     * smaller than normal.
+     * <p>
+     * The interline is measured, because the small flag of a staff cannot be trusted when the small
+     * interline has been taken as the main interline of the sheet.
      *
-     * @param staves    the staves to measure, only the small ones are considered
+     * @param staves    the staves to measure
      * @param interline the normal interline of the sheet
-     * @return the rounded percentage, or null if no small staff can be measured
+     * @return the rounded percentage, or null if the staves are not small
      */
     static BigDecimal staffSizeOf (List<Staff> staves,
                                    int interline)
@@ -3777,13 +3788,11 @@ public class PartwiseBuilder
         int count = 0;
 
         for (Staff staff : staves) {
-            if (staff.isSmall()) {
-                final double mean = staff.getMeanInterline();
+            final double mean = staff.getMeanInterline();
 
-                if (mean > 0) { // Not available for a one-line staff
-                    sum += mean;
-                    count++;
-                }
+            if (mean > 0) { // Not available for a one-line staff
+                sum += mean;
+                count++;
             }
         }
 
@@ -3791,7 +3800,9 @@ public class PartwiseBuilder
             return null;
         }
 
-        return BigDecimal.valueOf(Math.round((100 * sum) / (count * interline)));
+        final long percent = Math.round((100 * sum) / (count * interline));
+
+        return (percent < MAX_SMALL_STAFF_SIZE) ? BigDecimal.valueOf(percent) : null;
     }
 
     //-------------//

@@ -35,32 +35,22 @@ public class StaffSizeTest
     @Test
     public void testSmallStavesAreAveraged ()
     {
-        final List<Staff> staves = List.of(
-                staff(true, 13.5),
-                staff(false, 25.0),
-                staff(true, 13.7));
+        final List<Staff> staves = List.of(staff(13.5), staff(13.7));
 
         assertEquals(BigDecimal.valueOf(54), PartwiseBuilder.staffSizeOf(staves, 25));
     }
 
     @Test
-    public void testNoSizeWithoutSmallStaff ()
+    public void testNoSizeForNormalStaves ()
     {
-        assertNull(PartwiseBuilder.staffSizeOf(List.of(staff(false, 25.0)), 25));
-        assertNull(PartwiseBuilder.staffSizeOf(List.of(staff(true, 0)), 25));
+        assertNull(PartwiseBuilder.staffSizeOf(List.of(staff(24.9)), 25));
+        assertNull(PartwiseBuilder.staffSizeOf(List.of(staff(0)), 25));
     }
 
-    private static Staff staff (boolean small,
-                                double meanInterline)
+    private static Staff staff (double meanInterline)
     {
         return new Staff()
         {
-            @Override
-            public boolean isSmall ()
-            {
-                return small;
-            }
-
             @Override
             public double getMeanInterline ()
             {
