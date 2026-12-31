@@ -776,7 +776,18 @@ public class MeasureStack
         }
 
         // Try below
-        return getStandardChordBelow(point, area);
+        final AbstractChordInter below = getStandardChordBelow(point, area);
+
+        if (below != null) {
+            return below;
+        }
+
+        // A measure rest is centered in its measure, but it begins with the measure,
+        // so a point located before the rest can apply to it
+        final AbstractChordInter closest = getStandardChordBelow(point, null);
+
+        return ((closest != null) && closest.isMeasureRest() //
+                && (point.getX() < closest.getCenter().x)) ? closest : null;
     }
 
     //-----------//
