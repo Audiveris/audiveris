@@ -206,6 +206,7 @@ import org.audiveris.proxymusic.Slur;
 import org.audiveris.proxymusic.Sound;
 import org.audiveris.proxymusic.StaffDetails;
 import org.audiveris.proxymusic.StaffLayout;
+import org.audiveris.proxymusic.StaffSize;
 import org.audiveris.proxymusic.StartStop;
 import org.audiveris.proxymusic.StartStopContinue;
 import org.audiveris.proxymusic.StartStopDiscontinue;
@@ -3710,6 +3711,89 @@ public class PartwiseBuilder
         }
     }
 
+    //-------------------//
+    // processStaffSizes //
+    //-------------------//
+    /**
+     * Export the size of the small staves of the current part.
+     * <p>
+     * The size is measured over the whole page, so that it does not vary from system to system.
+     *
+     * @param staffDetails the details already created for the whole part
+     */
+    private void processStaffSizes (StaffDetails staffDetails)
+    {
+        final List<Staff> staves = current.measure.getPart().getStaves();
+
+        for (int i = 0; i < staves.size(); i++) {
+            if (!staves.get(i).isSmall()) {
+                continue;
+            }
+
+            final List<Staff> pageStaves = new ArrayList<>();
+
+            for (SystemInfo system : current.page.getSystems()) {
+                final Part part = system.getPartById(current.logicalPart.getId());
+
+                if ((part != null) && (i < part.getStaves().size())) {
+                    pageStaves.add(part.getStaves().get(i));
+                }
+            }
+
+            final BigDecimal percent = staffSizeOf(pageStaves, current.scale.getInterline());
+
+            if (percent == null) {
+                continue;
+            }
+
+            final StaffSize staffSize = factory.createStaffSize();
+            staffSize.setValue(percent);
+
+            if (staves.size() == 1) {
+                staffDetails.setStaffSize(staffSize);
+            } else {
+                final StaffDetails details = factory.createStaffDetails();
+                details.setNumber(BigInteger.valueOf(i + 1));
+                details.setStaffSize(staffSize);
+                getAttributes().getStaffDetails().add(details);
+            }
+        }
+    }
+
+    //-------------//
+    // staffSizeOf //
+    //-------------//
+    /**
+     * Report the size of the small staves, as a percentage of the normal interline.
+     *
+     * @param staves    the staves to measure, only the small ones are considered
+     * @param interline the normal interline of the sheet
+     * @return the rounded percentage, or null if no small staff can be measured
+     */
+    static BigDecimal staffSizeOf (List<Staff> staves,
+                                   int interline)
+    {
+        double sum = 0;
+        int count = 0;
+
+        for (Staff staff : staves) {
+            if (staff.isSmall()) {
+                final double mean = staff.getMeanInterline();
+
+                if (mean > 0) { // Not available for a one-line staff
+                    sum += mean;
+                    count++;
+                }
+            }
+        }
+
+        if (count == 0) {
+            return null;
+        }
+
+        return BigDecimal.valueOf(Math.round((100 * sum) / (count * interline)));
+    }
+
     //-------------//
     // processStub //
     //-------------//
@@ -4871,6 +4955,11 @@ public class PartwiseBuilder
                 }
 
                 getAttributes().getStaffDetails().add(staffDetails);
+
+                // Small staves?
+                if (!measure.isDummy()) {
+                    processStaffSizes(staffDetails);
+                }
             }
 
             // Measure numbering?
