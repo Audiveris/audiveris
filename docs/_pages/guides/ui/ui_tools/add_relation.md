@@ -80,3 +80,7 @@ This commits the relation insertion.
 {: .note}
 When linking two elements, say A and B, the direction is irrelevant:
 we can either drag from A to B or from B to A, the result will be identical.  
+
+An accidental printed just above or below an ornament (such as a turn or a trill) is not a note
+accidental.
+It must be linked to the ornament in this way, instead of to a note head.

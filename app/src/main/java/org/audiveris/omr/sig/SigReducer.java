@@ -69,6 +69,7 @@ import org.audiveris.omr.sig.inter.WedgeInter;
 import org.audiveris.omr.sig.inter.WordInter;
 import org.audiveris.omr.sig.relation.AbstractConnection;
 import org.audiveris.omr.sig.relation.AlterHeadRelation;
+import org.audiveris.omr.sig.relation.AlterOrnamentRelation;
 import org.audiveris.omr.sig.relation.AugmentationRelation;
 import org.audiveris.omr.sig.relation.BeamPortion;
 import org.audiveris.omr.sig.relation.BeamStemRelation;
@@ -736,8 +737,8 @@ public class SigReducer
         for (Inter inter : doubles) {
             final AlterInter alter = (AlterInter) inter;
 
-            // Check whether the double-alter is connected to a note head
-            if (!sig.hasRelation(alter, AlterHeadRelation.class)) {
+            // Check whether the double-alter is connected to a note head or to an ornament
+            if (!sig.hasRelation(alter, AlterHeadRelation.class, AlterOrnamentRelation.class)) {
                 if (alter.isVip()) {
                     logger.info("VIP deleting {} lacking note head", alter);
                 }
@@ -1043,8 +1044,8 @@ public class SigReducer
 
             final AlterInter alter = (AlterInter) inter;
 
-            // Connected to a note head?
-            if (sig.hasRelation(alter, AlterHeadRelation.class)) {
+            // Connected to a note head or to an ornament?
+            if (sig.hasRelation(alter, AlterHeadRelation.class, AlterOrnamentRelation.class)) {
                 continue;
             }
 
