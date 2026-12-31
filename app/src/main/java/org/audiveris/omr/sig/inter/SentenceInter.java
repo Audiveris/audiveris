@@ -36,6 +36,7 @@ import org.audiveris.omr.sig.relation.EndingSentenceRelation;
 import org.audiveris.omr.sig.relation.Link;
 import org.audiveris.omr.sig.relation.RepeatCountRelation;
 import org.audiveris.omr.sig.ui.UITask;
+import org.audiveris.omr.text.DynamicsWord;
 import org.audiveris.omr.text.FontInfo;
 import org.audiveris.omr.text.TextLine;
 import org.audiveris.omr.text.TextRole;
@@ -226,6 +227,28 @@ public class SentenceInter
         }
 
         return (bounds != null) ? new Rectangle(bounds) : null;
+    }
+
+    //---------------------//
+    // getDynamicsLocation //
+    //---------------------//
+    /**
+     * Report where a text such as "cresc." starts, not counting a dynamics sign before it, which
+     * OCR may have put in the same sentence, as in "p cresc.".
+     *
+     * @return starting point of the first word which is not a dynamics sign
+     */
+    private Point2D getDynamicsLocation ()
+    {
+        for (Inter inter : getMembers()) {
+            final WordInter word = (WordInter) inter;
+
+            if (!DynamicsWord.isSign(word.getValue())) {
+                return word.getLocation();
+            }
+        }
+
+        return getLocation();
     }
 
     //---------------------//
@@ -447,7 +470,9 @@ public class SentenceInter
                 case Direction -> {
                     if (!sig.hasRelation(this, ChordSentenceRelation.class)) {
                         // Map sentence with proper chord, preferably above for a direction
-                        final MeasureStack stack = system.getStackAt(location);
+                        final boolean isDynamics = DynamicsWord.in(getValue()) != null;
+                        final Point2D start = isDynamics ? getDynamicsLocation() : location;
+                        final MeasureStack stack = system.getStackAt(start);
 
                         if (stack == null) {
                             logger.info(ct.trans("no.measure.stack.for", this, getValue()));
@@ -456,8 +481,14 @@ public class SentenceInter
                             final Rectangle box = new Rectangle(bounds);
                             box.grow(xGapMax, 0);
 
+                            if (isDynamics) {
+                                // Often so close to the staff that a stem overlaps the letters
+                                box.y = (int) Math.rint(start.getY());
+                                box.height = 1;
+                            }
+
                             final AbstractChordInter chord = stack.getEventChord(
-                                    location,
+                                    start,
                                     box,
                                     true);
 
