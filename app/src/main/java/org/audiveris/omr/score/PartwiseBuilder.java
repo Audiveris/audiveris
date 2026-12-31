@@ -3759,7 +3759,8 @@ public class PartwiseBuilder
 
         // Release the earlier heads, keeping the ones which start a tie into this page
         alterations.keySet().retainAll(
-                pageTies.values().stream().map(prevSlur -> prevSlur.getHead(LEFT)).toList());
+                pageTies.values().stream().map(prevSlur -> prevSlur.getHead(LEFT)).collect(
+                        Collectors.toSet()));
 
         precedingPage = page;
     }
