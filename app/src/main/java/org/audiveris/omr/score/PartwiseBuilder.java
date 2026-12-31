@@ -3489,8 +3489,13 @@ public class PartwiseBuilder
             FormattedText creditWords = factory.createFormattedText();
             creditWords.setValue(sentence.getValue());
 
-            // Font information
+            // Font information, with the serif family kept: a program may lay out the credits itself,
+            // and another font can then make them overlap
             setFontInfo(creditWords, sentence);
+
+            if (creditWords.getFontFamily() == null) {
+                creditWords.setFontFamily("serif");
+            }
 
             // Position is relative to sheet (with margins!)
             Point2D pt = sentence.getLocation();
@@ -3891,13 +3896,9 @@ public class PartwiseBuilder
         FontInfo fontInfo = sentence.getMeanFont();
         formattedText.setFontSize("" + sentence.getExportedFontSize());
 
-        // Family
-        if (fontInfo.isSerif) {
-            formattedText.setFontFamily("serif");
-        } else if (fontInfo.isMonospaced) {
-            formattedText.setFontFamily("monospace");
-        } else {
-            formattedText.setFontFamily("sans-serif");
+        // Family, except for serif which is the default in notation programs
+        if (!fontInfo.isSerif) {
+            formattedText.setFontFamily(fontInfo.isMonospaced ? "monospace" : "sans-serif");
         }
 
         // Italic?
@@ -3920,13 +3921,9 @@ public class PartwiseBuilder
         FontInfo fontInfo = sentence.getMeanFont();
         formattedTextId.setFontSize("" + sentence.getExportedFontSize());
 
-        // Family
-        if (fontInfo.isSerif) {
-            formattedTextId.setFontFamily("serif");
-        } else if (fontInfo.isMonospaced) {
-            formattedTextId.setFontFamily("monospace");
-        } else {
-            formattedTextId.setFontFamily("sans-serif");
+        // Family, except for serif which is the default in notation programs
+        if (!fontInfo.isSerif) {
+            formattedTextId.setFontFamily(fontInfo.isMonospaced ? "monospace" : "sans-serif");
         }
 
         // Italic?

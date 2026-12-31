@@ -175,6 +175,10 @@ public class XmlExportRegressionTest
     /** Pattern to match a <software> line (carries the Audiveris version, dropped). */
     private static final Pattern SOFTWARE = Pattern.compile("\\s*<software>.*</software>\\s*");
 
+    /** Pattern to match the generic serif family in the words of a direction. */
+    private static final Pattern SERIF_WORDS = Pattern.compile(
+            "<words [^>]*font-family=\"serif\"");
+
     /** Pattern to match font attributes whose values vary across environments. */
     private static final Pattern FONT_ATTRIBUTES = Pattern.compile(
             "\\s+font-(?:family|size)=\"[^\"]*\"");
@@ -295,6 +299,12 @@ public class XmlExportRegressionTest
                             Arrays.asList("-transcribe", "-export"));
 
                     final String producedXml = readScoreXml(findSingleExportFile(tempDir));
+
+                    // Font families are dropped by the normalization, hence this specific check
+                    if (SERIF_WORDS.matcher(producedXml).find()) {
+                        failures.add(fileName + ": generic serif family exported in words");
+                    }
+
                     final List<String> actualLines = normalize(producedXml);
                     reportTarget(
                             fileName,
