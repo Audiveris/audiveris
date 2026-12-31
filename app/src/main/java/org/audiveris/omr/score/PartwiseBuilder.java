@@ -255,6 +255,7 @@ import java.math.BigInteger;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
+import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.ListIterator;
@@ -357,6 +358,9 @@ public class PartwiseBuilder
 
     /** Number taken by the first half, waiting for the second half on the next page. */
     private final Map<SlurInter, Integer> crossPageNumbers = new HashMap<>();
+
+    /** Staves currently exported with a reduced size. */
+    private final Set<String> reducedStaves = new HashSet<>();
 
     /** Map of Tuplet numbers, reset for every Measure. */
     private final Map<TupletInter, Integer> tupletNumbers = new HashMap<>();
@@ -3727,13 +3731,6 @@ public class PartwiseBuilder
     private void processStaffSizes (StaffDetails staffDetails)
     {
         final Integer smallInterline = current.scale.getSmallInterline();
-
-        if (smallInterline == null) {
-            return; // All the staves of the sheet have the same size
-        }
-
-        // The small interline may be the one taken as main interline, when most staves are small
-        final int interline = Math.max(current.scale.getInterline(), smallInterline);
         final List<Staff> staves = current.measure.getPart().getStaves();
 
         for (int i = 0; i < staves.size(); i++) {
@@ -3748,9 +3745,26 @@ public class PartwiseBuilder
                 }
             }
 
-            final BigDecimal percent = staffSizeOf(pageStaves, interline);
+            if (pageStaves.isEmpty()) {
+                continue;
+            }
 
-            if (percent == null) {
+            BigDecimal percent = null;
+
+            if (smallInterline != null) {
+                // The small interline may be taken as main one, when most staves are small
+                percent = staffSizeOf(
+                        pageStaves,
+                        Math.max(current.scale.getInterline(), smallInterline));
+            }
+
+            final String key = current.logicalPart.getId() + "/" + i;
+
+            if (percent != null) {
+                reducedStaves.add(key);
+            } else if (reducedStaves.remove(key)) {
+                percent = BigDecimal.valueOf(100); // Back to the normal size
+            } else {
                 continue;
             }
 
