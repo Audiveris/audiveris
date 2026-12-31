@@ -784,8 +784,10 @@ public class SlurInter
 
                 final Part part = sig.getSystem().getPartById(head.getPart().getId());
 
-                return (part == null) ? null
-                        : part.getStaves().get(head.getStaff().getIndexInPart());
+                final int index = head.getStaff().getIndexInPart();
+
+                return ((part == null) || (index >= part.getStaves().size())) ? null
+                        : part.getStaves().get(index);
             }
 
             if (!throughChains) {
