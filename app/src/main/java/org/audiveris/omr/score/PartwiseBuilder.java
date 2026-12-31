@@ -3747,8 +3747,7 @@ public class PartwiseBuilder
                 if ((part != null) && (precedingPart != null)) {
                     Part.getCrossSlurLinks(
                             getSlursOf(part, SlurInter.isBeginningOrphan),
-                            getSlursOf(precedingPart, SlurInter.isEndingOrphan),
-                            false)
+                            getSlursOf(precedingPart, SlurInter.isEndingOrphan))
                             .forEach((slur, prevSlur) -> {
                                 if (slur.isTie()) {
                                     pageTies.put(slur, prevSlur);
