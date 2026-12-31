@@ -2310,8 +2310,17 @@ public class PartwiseBuilder
                 final Integer num = crossPageNumbers.remove(slur);
 
                 if (num != null) {
-                    for (SlurInter s = slur; s != null; s = s.getExtension(RIGHT)) {
-                        slurNumbers.put(s, num);
+                    // Reserve it for the piece which will use it and then release it. The pieces
+                    // with no head before it are never processed.
+                    SlurInter user = slur;
+
+                    while ((user != null) && (user.getHead(LEFT) == null)
+                            && (user.getHead(RIGHT) == null)) {
+                        user = user.getExtension(RIGHT);
+                    }
+
+                    if (user != null) {
+                        slurNumbers.put(user, num);
                     }
                 }
             }
