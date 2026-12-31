@@ -2568,7 +2568,9 @@ public class PartwiseBuilder
                             }
 
                             // Wedge events occurring at this time offset?
-                            wedgeIters.push(timeOffset, timeCounter);
+                            // Measured from the time of this chord, which in an inconsistent
+                            // measure may differ from the time counted so far
+                            wedgeIters.push(timeOffset, timeOffset);
 
                             // Grace chord(s) before this chord?
                             processGraceChords(chord, LEFT);
@@ -4418,7 +4420,7 @@ public class PartwiseBuilder
          * current time offset.
          *
          * @param timeOffset the time offset to reach, null for all remaining events
-         * @param position   the time offset of the current output position in measure
+         * @param position   the time offset of what gets written next in measure
          */
         public void push (Rational timeOffset,
                           Rational position)
