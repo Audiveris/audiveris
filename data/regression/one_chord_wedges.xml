@@ -77,7 +77,7 @@
       </attributes>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="1" spread="0" default-x="-13" default-y="-69"></wedge>
+          <wedge type="crescendo" number="1" default-x="-13" default-y="-69"></wedge>
         </direction-type>
       </direction>
       <note default-x="87">
@@ -155,7 +155,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="2" spread="0" default-x="23"></wedge>
+          <wedge type="stop" number="2" default-x="23"></wedge>
         </direction-type>
       </direction>
       <barline location="right">

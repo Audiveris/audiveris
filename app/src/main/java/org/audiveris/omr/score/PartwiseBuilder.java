@@ -87,6 +87,7 @@ import org.audiveris.omr.sig.inter.StaffBarlineInter;
 import org.audiveris.omr.sig.inter.TremoloInter;
 import org.audiveris.omr.sig.inter.TupletInter;
 import org.audiveris.omr.sig.inter.WedgeInter;
+import org.audiveris.omr.sig.relation.AlterOrnamentRelation;
 import org.audiveris.omr.sig.relation.ChordArpeggiatoRelation;
 import org.audiveris.omr.sig.relation.ChordArticulationRelation;
 import org.audiveris.omr.sig.relation.ChordBowRelation;
@@ -114,6 +115,7 @@ import org.audiveris.omr.util.Translator;
 import static org.audiveris.omr.util.VerticalSide.*;
 import org.audiveris.proxymusic.AboveBelow;
 import org.audiveris.proxymusic.Accidental;
+import org.audiveris.proxymusic.AccidentalMark;
 import org.audiveris.proxymusic.Arpeggiate;
 import org.audiveris.proxymusic.Articulations;
 import org.audiveris.proxymusic.Attributes;
@@ -129,6 +131,7 @@ import org.audiveris.proxymusic.Clef;
 import org.audiveris.proxymusic.ClefSign;
 import org.audiveris.proxymusic.Coda;
 import org.audiveris.proxymusic.Credit;
+import org.audiveris.proxymusic.Dashes;
 import org.audiveris.proxymusic.Defaults;
 import org.audiveris.proxymusic.Degree;
 import org.audiveris.proxymusic.DegreeAlter;
@@ -174,6 +177,7 @@ import org.audiveris.proxymusic.Notehead;
 import org.audiveris.proxymusic.NoteheadValue;
 import org.audiveris.proxymusic.ObjectFactory;
 import org.audiveris.proxymusic.OctaveShift;
+import org.audiveris.proxymusic.Offset;
 import org.audiveris.proxymusic.Ornaments;
 import org.audiveris.proxymusic.OtherText;
 import org.audiveris.proxymusic.OverUnder;
@@ -263,6 +267,8 @@ import java.util.function.Predicate;
 import java.util.stream.Collectors;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Class <code>PartwiseBuilder</code> builds a ProxyMusic MusicXML {@link ScorePartwise}
@@ -311,6 +317,10 @@ public class PartwiseBuilder
 
     /** Number for a slur with no LEFT head, which is stopped but was never started. */
     private static final int LONE_STOP_NUMBER = 15;
+  
+    /** A text that ends with dashes, like "cresc. - - -", or that is made only of dashes. */
+    private static final Pattern TRAILING_DASHES = Pattern.compile(
+            "(|.*?[\\p{L}\\p{N}].*?[.\\s])[-_\u2013\u2014\\s]*[-_\u2013\u2014]\\s*");
 
     //~ Instance fields ----------------------------------------------------------------------------
 
@@ -329,6 +339,9 @@ public class PartwiseBuilder
     /** Current flags. */
     private final IsFirst isFirst = new IsFirst();
 
+    /** Latest dashed line by logical part ID, staff and side of the staff. */
+    private final Map<String, DashedLine> dashedLines = new HashMap<>();
+
     /** Map of OctaveShift numbers, reset for every (physical) Part. */
     private final Map<OctaveShiftInter, Integer> octaveShiftNumbers = new HashMap<>();
 
@@ -346,6 +359,12 @@ public class PartwiseBuilder
 
     /** Map of numbers for the complete wedges. */
     private final Map<WedgeInter, Integer> wedgeNumbers = new HashMap<>();
+
+    /** Count of wedge numbers allocated so far. */
+    private int wedgeCount;
+
+    /** Map of the last wedges which go on in the next system, by LogicalPart, staff and shape. */
+    private final Map<LogicalPart, Map<List<Object>, BrokenWedge>> brokenWedges = new HashMap<>();
 
     /** Factory for ProxyMusic entities. */
     private final ObjectFactory factory = new ObjectFactory();
@@ -558,6 +577,63 @@ public class PartwiseBuilder
         } catch (Exception ex) {
             logger.warn(ct.trans("error.checking.octave.shift.side.on", side, chord, ex), ex);
         }
+    }
+
+    //--------------------//
+    // continueDashedLine //
+    //--------------------//
+    /**
+     * Try to use a dash-only sentence as the continuation of the latest dashed line at the same
+     * place, found in the same system or in the preceding one.
+     * <p>
+     * Between two staves of a part, the sentence can be linked to one staff and the line to the
+     * other one.
+     *
+     * @param sentence the dash-only sentence, linked to the current note
+     * @return true if the dashed line was extended to the end of the sentence
+     */
+    private boolean continueDashedLine (SentenceInter sentence)
+    {
+        final int number = dashedLineNumber(sentence);
+        final int facing = ((number % 2) == 0) ? (number - 3) : (number + 3);
+
+        for (int n : new int[] { number, facing }) {
+            final DashedLine line = dashedLines.get(dashedLineKey(n));
+
+            if ((line != null) && line.isContinuedIn(current.system)) {
+                line.extendTo(sentence);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    //---------------//
+    // dashedLineKey //
+    //---------------//
+    private String dashedLineKey (int number)
+    {
+        return current.logicalPart.getPid() + "/" + number;
+    }
+
+    //------------------//
+    // dashedLineNumber //
+    //------------------//
+    /**
+     * Report the number of a dashed line in its part: 1, 3... below staves 1, 2...
+     * and 2, 4... above them.
+     *
+     * @param sentence a sentence linked to the current note
+     * @return the number for the sentence
+     */
+    private int dashedLineNumber (SentenceInter sentence)
+    {
+        final Staff staff = current.note.getStaff();
+        final boolean isAbove = staff.pitchPositionOf(sentence.getCenter()) < 0;
+
+        return 1 + (2 * staff.getIndexInPart()) + (isAbove ? 1 : 0);
     }
 
     //-----------------//
@@ -996,22 +1072,134 @@ public class PartwiseBuilder
     //----------------//
     /**
      * Report the number which pairs the start and the stop of a wedge.
-     * An incomplete wedge gets a reserved number, so that it can't be paired with another one.
+     * An incomplete wedge gets a reserved number, so that it can't be paired with another one,
+     * except the two halves of a wedge broken by a system break, which share their own number.
      *
-     * @param wedge the wedge to number
+     * @param wedge   the wedge to number
+     * @param staff   the staff where this wedge is written
+     * @param pmWedge the start or the stop being written for this wedge
      * @return the wedge number, in the range 1 to 16
      */
-    private int getWedgeNumber (WedgeInter wedge)
+    private int getWedgeNumber (WedgeInter wedge,
+                                Staff staff,
+                                Wedge pmWedge)
     {
+        final Map<List<Object>, BrokenWedge> partWedges = brokenWedges.computeIfAbsent(
+                current.logicalPart,
+                p -> new HashMap<>());
+        final List<Object> key = List.of(staff.getIndexInPart(), wedge.getShape());
+        final SystemInfo system = wedge.getSig().getSystem();
+
+        // Forget the wedges with no second half in the system which follows them
+        partWedges.values().removeIf(first -> {
+            final SystemInfo firstSystem = first.wedge.getSig().getSystem();
+            return (system != firstSystem) && !isNextSystem(system, firstSystem);
+        });
+
         if (wedge.getChord(RIGHT) == null) {
+            if (isBroken(wedge, RIGHT, staff)) {
+                partWedges.put(key, new BrokenWedge(wedge, pmWedge, nextWedgeNumber()));
+            }
+
             return 15; // Start only
         }
 
         if (wedge.getChord(LEFT) == null) {
-            return 16; // Stop only
+            final BrokenWedge first = partWedges.get(key);
+
+            if ((first == null) || !isContinuation(wedge, first.wedge, staff)) {
+                return 16; // Stop only
+            }
+
+            partWedges.remove(key);
+            first.pmWedge.setNumber(first.number);
+
+            return first.number;
         }
 
-        return wedgeNumbers.computeIfAbsent(wedge, w -> wedgeNumbers.size() % 14 + 1);
+        return wedgeNumbers.computeIfAbsent(wedge, w -> nextWedgeNumber());
+    }
+
+    //----------//
+    // isBroken //
+    //----------//
+    /**
+     * Report whether a wedge is broken by the system break on the provided side.
+     * That is, the wedge is still open there, with no chord of its staff between it and the
+     * system limit.
+     *
+     * @param wedge the wedge to check
+     * @param side  RIGHT for the end of the system, LEFT for the beginning of the system
+     * @param staff the staff where this wedge is written
+     * @return true if so
+     */
+    private boolean isBroken (WedgeInter wedge,
+                              HorizontalSide side,
+                              Staff staff)
+    {
+        final SystemInfo system = wedge.getSig().getSystem();
+        final Scale scale = system.getSheet().getScale();
+
+        if (wedge.getSpread(side) < scale.toPixels(constants.minBrokenWedgeSpread)) {
+            return false;
+        }
+
+        final Rectangle box = wedge.getBounds();
+        final int end = box.x + box.width;
+
+        if ((side == RIGHT) && ((system.getLastStack().getRight() - end) > scale.toPixels(
+                constants.maxBrokenWedgeGap))) {
+            return false;
+        }
+
+        final Part part = wedge.getChord(side.opposite()).getPart();
+
+        return part.getMeasures().stream().flatMap(m -> m.getStandardChords().stream()).noneMatch(
+                ch -> ch.getStaves().contains(staff) //
+                        && ((side == LEFT) ? (ch.getCenter().x < box.x) : (ch.getCenter().x > end)));
+    }
+
+    //----------------//
+    // isContinuation //
+    //----------------//
+    /**
+     * Report whether a wedge without a start continues a wedge without a stop, located in the
+     * previous system, perhaps at the end of the previous page.
+     *
+     * @param wedge the wedge without a start
+     * @param first the last wedge of this shape which goes on after its system, in the same staff
+     * @param staff the staff where this wedge is written
+     * @return true if so
+     */
+    private boolean isContinuation (WedgeInter wedge,
+                                    WedgeInter first,
+                                    Staff staff)
+    {
+        return isBroken(wedge, LEFT, staff) //
+                && isNextSystem(wedge.getSig().getSystem(), first.getSig().getSystem());
+    }
+
+    //--------------//
+    // isNextSystem //
+    //--------------//
+    /**
+     * Report whether a system immediately follows another one, perhaps in the next page.
+     *
+     * @param system      the system to check
+     * @param firstSystem the other system
+     * @return true if so
+     */
+    private boolean isNextSystem (SystemInfo system,
+                                  SystemInfo firstSystem)
+    {
+        final SystemInfo previous = system.getPrecedingInPage();
+
+        if (previous != null) {
+            return previous == firstSystem;
+        }
+
+        return (firstSystem.getFollowingInPage() == null) && firstSystem.getPage().getRef().equals(
+                score.getPrecedingPageRef(current.page.getRef()));
     }
 
     //---------//
@@ -1214,6 +1402,28 @@ public class PartwiseBuilder
     }
 
     //- All processing Methods ---------------------------------------------------------------------
+    //-----------------//
+    // nextWedgeNumber //
+    //-----------------//
+    /**
+     * Allocate the next wedge number, except the numbers kept in the current logical part for
+     * the broken wedges which still wait for their second half.
+     *
+     * @return the wedge number, in the range 1 to 14
+     */
+    private int nextWedgeNumber ()
+    {
+        final List<Integer> kept = brokenWedges.get(current.logicalPart).values().stream().map(
+                BrokenWedge::number).toList();
+        int number;
+
+        do {
+            number = wedgeCount++ % 14 + 1;
+        } while (kept.contains(number) && (kept.size() < 14));
+
+        return number;
+    }
+
     //-------------------//
     // processArpeggiato //
     //-------------------//
@@ -1530,6 +1740,12 @@ public class PartwiseBuilder
         }
 
         checkOctaveShift(chord, RIGHT); // Check for octave shift stop
+
+        for (DashedLine line : dashedLines.values()) {
+            if (line.endChord == chord) {
+                line.writeStop(chord.getEndTime()); // Stop of dashes that follow a text
+            }
+        }
     }
 
     //------------------//
@@ -1672,7 +1888,21 @@ public class PartwiseBuilder
         try {
             logger.debug("Visiting {}", sentence);
 
-            final String content = sentence.getValue();
+            String content = sentence.getValue();
+            DashedLine dashedLine = null;
+
+            final Matcher dashes = TRAILING_DASHES.matcher(content);
+            if (!(sentence instanceof MetronomeInter) && dashes.matches()) {
+                final String text = dashes.group(1).trim();
+
+                if (!text.isEmpty()) {
+                    content = text;
+                    dashedLine = new DashedLine(sentence);
+                } else if (continueDashedLine(sentence)) {
+                    return;
+                }
+            }
+
             final Direction direction = factory.createDirection();
             final Point2D location = sentence.getLocation();
 
@@ -1749,10 +1979,26 @@ public class PartwiseBuilder
                 setFontInfo(pmWords, sentence);
 
                 directionType.getWordsOrSymbol().add(pmWords);
+
+                if (dashedLine != null) {
+                    dashedLine.placement = direction.getPlacement();
+
+                    final DashedLine old = dashedLines.put(
+                            dashedLineKey(dashedLine.number),
+                            dashedLine);
+                    if (old != null) {
+                        old.stopBefore(current.note.getChord()); // If not yet written
+                    }
+                }
             }
 
             // Everything is now OK
             current.pmMeasure.getNoteOrBackupOrForward().add(direction);
+
+            if (dashedLine != null) {
+                // NOTA: Dashes are put in a separate direction, to keep the font of the text
+                dashedLine.writeDashes(StartStopContinue.START);
+            }
         } catch (Exception ex) {
             logger.warn(ct.trans("error.visiting.in", sentence, current.page, ex), ex);
         }
@@ -2278,6 +2524,9 @@ public class PartwiseBuilder
                 processRehearsal(rehearsal);
             }
 
+            // Chords not yet exported
+            final Set<AbstractChordInter> pendingChords = measure.getStandardChords();
+
             // Now voice per voice
             Rational timeCounter = Rational.ZERO;
 
@@ -2296,6 +2545,7 @@ public class PartwiseBuilder
                     clefIters.push(measure.getWidth(), chord.getTopStaff());
                     wedgeIters.push(chord.getTimeOffset());
                     processChord(chord);
+                    pendingChords.remove(chord);
 
                     if (stack.getActualDuration() != null) {
                         timeCounter = stack.getActualDuration();
@@ -2325,6 +2575,7 @@ public class PartwiseBuilder
 
                             // Delegate to the chord children directly
                             processChord(chord);
+                            pendingChords.remove(chord);
 
                             // Grace chord(s) after this chord?
                             processGraceChords(chord, RIGHT);
@@ -2347,11 +2598,25 @@ public class PartwiseBuilder
                 current.endVoice();
             }
 
+            // Chords in no voice slot, their rhythm could not be resolved
+            if (!current.repeatCopying) {
+                for (AbstractChordInter chord : pendingChords) {
+                    logger.warn(ct.trans("chord.not.exported", chord, current.page, measure));
+                }
+            }
+
             // Clefs that occur after time slots, if any
             clefIters.push(null, null);
 
             // Wedges that occur after time slots, if any
             wedgeIters.push(null);
+
+            // Dashes stops not yet written, if any
+            for (DashedLine line : dashedLines.values()) {
+                if (line.endChord.getMeasure() == measure) {
+                    line.writeStop(timeCounter);
+                }
+            }
 
             // Right Barline
             if (!measure.isDummy()) {
@@ -2781,9 +3046,8 @@ public class PartwiseBuilder
                     current.pmNote.getBeam().add(pmBeam);
                 }
 
-                // Fingering?
-                final FingeringInter fingering = head.getFingering();
-                if (fingering != null) {
+                // Fingerings?
+                for (FingeringInter fingering : head.getFingerings()) {
                     final Fingering pmFingering = factory.createFingering();
                     pmFingering.setValue(fingering.getSymbolString());
                     pmFingering.setPlacement(
@@ -2859,6 +3123,20 @@ public class PartwiseBuilder
 
             // Include in ornaments collection
             getOrnaments().getTrillMarkOrTurnOrDelayedTurn().add(element);
+
+            // Accidentals above or below the ornament, which must come right after it
+            for (Relation rel : ornament.getSig().getRelations(
+                    ornament,
+                    AlterOrnamentRelation.class)) {
+                final Inter alter = ornament.getSig().getOppositeInter(ornament, rel);
+                final AccidentalMark mark = factory.createAccidentalMark();
+                mark.setValue(accidentalValueOf(alter.getShape()));
+                mark.setPlacement(
+                        (alter.getCenter().y < ornament.getCenter().y) ? AboveBelow.ABOVE
+                                : AboveBelow.BELOW);
+                getOrnaments().getTrillMarkOrTurnOrDelayedTurn().add(
+                        factory.createOrnamentsAccidentalMark(mark));
+            }
         } catch (IllegalAccessException | IllegalArgumentException | NoSuchMethodException
                 | SecurityException | InvocationTargetException ex) {
             logger.warn(ct.trans("error.visiting", ornament, ex), ex);
@@ -3335,8 +3613,13 @@ public class PartwiseBuilder
             FormattedText creditWords = factory.createFormattedText();
             creditWords.setValue(sentence.getValue());
 
-            // Font information
+            // Font information, with the serif family kept: a program may lay out the credits itself,
+            // and another font can then make them overlap
             setFontInfo(creditWords, sentence);
+
+            if (creditWords.getFontFamily() == null) {
+                creditWords.setFontFamily("serif");
+            }
 
             // Position is relative to sheet (with margins!)
             Point2D pt = sentence.getLocation();
@@ -3677,8 +3960,10 @@ public class PartwiseBuilder
             DirectionType directionType = factory.createDirectionType();
             Wedge pmWedge = factory.createWedge();
 
-            // Spread
-            pmWedge.setSpread(toTenths(wedge.getSpread(side)));
+            // Spread, on the open side only (MusicXML ignores it on the other side)
+            if (side == ((wedge.getShape() == Shape.CRESCENDO) ? RIGHT : LEFT)) {
+                pmWedge.setSpread(toTenths(wedge.getSpread(side)));
+            }
 
             // Staff?
             Staff staff = referenceNote.getStaff();
@@ -3720,7 +4005,7 @@ public class PartwiseBuilder
             pmWedge.setDefaultX(toTenths(refPoint.getX() - referenceNote.getCenterLeft().x));
 
             // Number
-            pmWedge.setNumber(getWedgeNumber(wedge));
+            pmWedge.setNumber(getWedgeNumber(wedge, staff, pmWedge));
 
             // Everything is OK
             directionType.setWedge(pmWedge);
@@ -3740,13 +4025,9 @@ public class PartwiseBuilder
         FontInfo fontInfo = sentence.getMeanFont();
         formattedText.setFontSize("" + sentence.getExportedFontSize());
 
-        // Family
-        if (fontInfo.isSerif) {
-            formattedText.setFontFamily("serif");
-        } else if (fontInfo.isMonospaced) {
-            formattedText.setFontFamily("monospace");
-        } else {
-            formattedText.setFontFamily("sans-serif");
+        // Family, except for serif which is the default in notation programs
+        if (!fontInfo.isSerif) {
+            formattedText.setFontFamily(fontInfo.isMonospaced ? "monospace" : "sans-serif");
         }
 
         // Italic?
@@ -3769,13 +4050,9 @@ public class PartwiseBuilder
         FontInfo fontInfo = sentence.getMeanFont();
         formattedTextId.setFontSize("" + sentence.getExportedFontSize());
 
-        // Family
-        if (fontInfo.isSerif) {
-            formattedTextId.setFontFamily("serif");
-        } else if (fontInfo.isMonospaced) {
-            formattedTextId.setFontFamily("monospace");
-        } else {
-            formattedTextId.setFontFamily("sans-serif");
+        // Family, except for serif which is the default in notation programs
+        if (!fontInfo.isSerif) {
+            formattedTextId.setFontFamily(fontInfo.isMonospaced ? "monospace" : "sans-serif");
         }
 
         // Italic?
@@ -4138,6 +4415,170 @@ public class PartwiseBuilder
         }
     }
 
+    //------------//
+    // DashedLine //
+    //------------//
+    /**
+     * Handles the dashes printed after a text to show how far it applies, like "cresc. - - -".
+     */
+    private class DashedLine
+    {
+        final Staff staff = current.note.getStaff();
+
+        final int number;
+
+        AboveBelow placement;
+
+        /** Last system reached by the line. */
+        SystemInfo system;
+
+        /** Last chord covered by the line. */
+        AbstractChordInter endChord;
+
+        /** The stop direction, once written, and its measure. */
+        Direction stop;
+
+        ScorePartwise.Part.Measure stopMeasure;
+
+        DashedLine (SentenceInter sentence)
+        {
+            number = dashedLineNumber(sentence);
+            extendTo(sentence);
+        }
+
+        /**
+         * Extend the line to the last chord covered by the sentence, unless it already goes
+         * at least as far.
+         */
+        final void extendTo (SentenceInter sentence)
+        {
+            final AbstractChordInter chord = lastChordOf(sentence);
+
+            if ((system == current.system) && !isBefore(endChord, chord)) {
+                return;
+            }
+
+            if (stop != null) {
+                stopMeasure.getNoteOrBackupOrForward().remove(stop);
+                stop = null;
+            }
+
+            system = current.system;
+            endChord = chord;
+        }
+
+        /**
+         * Report the last chord of the current staff that starts before the end of the sentence.
+         * If the music then goes on in another staff of the part, the last such chord there.
+         */
+        private AbstractChordInter lastChordOf (SentenceInter sentence)
+        {
+            final Staff currentStaff = current.note.getStaff();
+            final int xMax = sentence.getBounds().x + sentence.getBounds().width;
+            final List<AbstractChordInter> chords = new ArrayList<>();
+            AbstractChordInter inStaff = current.note.getChord();
+
+            for (Measure measure : current.measure.getPart().getMeasures()) {
+                for (AbstractChordInter chord : measure.getStandardChords()) {
+                    if (chord.getCenterLeft().x <= xMax) {
+                        chords.add(chord);
+
+                        if ((chord.getTopStaff() == currentStaff) && isBefore(inStaff, chord)) {
+                            inStaff = chord;
+                        }
+                    }
+                }
+            }
+
+            AbstractChordInter last = inStaff;
+
+            for (AbstractChordInter chord : chords) {
+                if (isBefore(last, chord) && !overlap(inStaff, chord)) {
+                    last = chord;
+                }
+            }
+
+            return last;
+        }
+
+        private boolean isBefore (AbstractChordInter one,
+                                  AbstractChordInter two)
+        {
+            return one.getCenterLeft().x < two.getCenterLeft().x;
+        }
+
+        /** Report whether the second chord starts before the end of the first one. */
+        private boolean overlap (AbstractChordInter one,
+                                 AbstractChordInter two)
+        {
+            return (one.getMeasure() == two.getMeasure()) && ((one.getEndTime() == null) || (two
+                    .getTimeOffset() == null) || (two.getTimeOffset().compareTo(
+                            one.getEndTime()) < 0));
+        }
+
+        boolean isContinuedIn (SystemInfo other)
+        {
+            if ((other == system) || (other.getPrecedingInPage() == system)) {
+                return true;
+            }
+
+            // From the last system of a page to the first system of the next page
+            return (other.getPrecedingInPage() == null) && (system.getFollowingInPage() == null)
+                    && (score.getPageIndex(other.getPage()) == (1 + score.getPageIndex(
+                            system.getPage())));
+        }
+
+        /** Write the stop before a new line that starts on the provided chord. */
+        void stopBefore (AbstractChordInter chord)
+        {
+            final boolean isOver = (endChord.getMeasure() == chord.getMeasure()) && !overlap(
+                    endChord,
+                    chord);
+            writeStop(isOver ? chord.getTimeOffset() : null);
+        }
+
+        Direction writeDashes (StartStopContinue type)
+        {
+            final Dashes pmDashes = factory.createDashes();
+            pmDashes.setType(type);
+            pmDashes.setNumber(number);
+
+            final DirectionType directionType = factory.createDirectionType();
+            directionType.setDashes(pmDashes);
+
+            final Direction direction = factory.createDirection();
+            direction.getDirectionType().add(directionType);
+            direction.setPlacement(placement);
+            insertStaffId(direction, staff);
+            current.pmMeasure.getNoteOrBackupOrForward().add(direction);
+
+            return direction;
+        }
+
+        /**
+         * Write the stop of the line, at the end of its last chord, unless already written.
+         *
+         * @param time the current time in measure, or null to write the stop right here
+         */
+        void writeStop (Rational time)
+        {
+            if (stop == null) {
+                stop = writeDashes(StartStopContinue.STOP);
+                stopMeasure = current.pmMeasure;
+
+                final Rational endTime = endChord.getEndTime();
+
+                if ((time != null) && (endTime != null) && !endTime.equals(time)
+                        && (current.page.getDurationDivisor() != null)) {
+                    final Offset offset = factory.createOffset();
+                    offset.setValue(
+                            new BigDecimal(current.page.simpleDurationOf(endTime.minus(time))));
+                    stop.setOffset(offset);
+                }
+            }
+        }
+    }
+
     //-----------//
     // Constants //
     //-----------//
@@ -4162,6 +4603,24 @@ public class PartwiseBuilder
                 "count",
                 1,
                 "Default value for multirest measure count");
+
+        private final Scale.Fraction maxBrokenWedgeGap = new Scale.Fraction(
+                2.0,
+                "Maximum gap between a wedge broken by a system break and the system end");
+
+        private final Scale.Fraction minBrokenWedgeSpread = new Scale.Fraction(
+                0.3,
+                "Minimum spread of a broken wedge at the system break");
+    }
+
+    //-------------//
+    // BrokenWedge //
+    //-------------//
+    /** First half of a wedge broken by a system break, with its exported start and its number. */
+    private static record BrokenWedge (WedgeInter wedge,
+                                       Wedge pmWedge,
+                                       int number)
+    {
     }
 
     //---------//

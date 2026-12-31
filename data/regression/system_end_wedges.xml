@@ -120,7 +120,7 @@
     <measure number="2" width="217">
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="1" spread="0" default-x="-1" default-y="-69"></wedge>
+          <wedge type="crescendo" number="1" default-x="-1" default-y="-69"></wedge>
         </direction-type>
       </direction>
       <note default-x="16">
@@ -263,7 +263,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="2" spread="0" default-x="13"></wedge>
+          <wedge type="stop" number="2" default-x="13"></wedge>
         </direction-type>
       </direction>
       <note default-x="174">

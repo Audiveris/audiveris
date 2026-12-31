@@ -142,6 +142,7 @@ public abstract class Relations
         map(AbstractChordInter.class, ChordSentenceRelation.class, MetronomeInter.class);
 
         map(AlterInter.class, AlterHeadRelation.class, HeadInter.class);
+        map(AlterInter.class, AlterOrnamentRelation.class, OrnamentInter.class);
 
         map(AugmentationDotInter.class, AugmentationRelation.class, AbstractNoteInter.class);
         map(AugmentationDotInter.class, DoubleDotRelation.class, AugmentationDotInter.class);

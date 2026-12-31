@@ -1823,7 +1823,11 @@ public class SystemInfo
                 staff.setSystem(this);
             }
 
-            updateCoordinates();
+            if (!staves.isEmpty()) {
+                updateCoordinates();
+            } else {
+                logger.info("No staves in system");
+            }
         }
     }
 

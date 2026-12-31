@@ -90,6 +90,7 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Collection;
 import java.util.Collections;
+import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -473,21 +474,34 @@ public class HeadInter
         return new Editor(this);
     }
 
-    //--------------//
-    // getFingering //
-    //--------------//
+    //---------------//
+    // getFingerings //
+    //---------------//
     /**
-     * Report the fingering, if any, related to this head.
+     * Report the fingerings related to this head.
      *
-     * @return the related fingering, or null
+     * @return the related fingerings, from bottom to top, and from left to right within a row
      */
-    public FingeringInter getFingering ()
+    public List<FingeringInter> getFingerings ()
     {
+        final List<FingeringInter> found = new ArrayList<>();
+
         for (Relation rel : sig.getRelations(this, HeadFingeringRelation.class)) {
-            return (FingeringInter) sig.getOppositeInter(this, rel);
+            found.add((FingeringInter) sig.getOppositeInter(this, rel));
         }
 
-        return null;
+        found.sort(Comparator.comparingInt(f -> -f.getCenter().y));
+
+        // Row by row, since digits side by side may differ slightly in ordinate
+        for (int start = 0, i = 1; i <= found.size(); i++) {
+            if ((i == found.size()) || (found.get(i).getBounds().getMaxY() <= found.get(start)
+                    .getCenter().y)) {
+                found.subList(start, i).sort(Comparator.comparingInt(f -> f.getCenter().x));
+                start = i;
+            }
+        }
+
+        return found;
     }
 
     //-----------//

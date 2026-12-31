@@ -227,6 +227,16 @@ _plain_ sentence is precised.
 Based on a bunch of heuristics, the engine tries to further distinguish between plain roles
 like: direction, part name , title, composer, lyricist, etc.
 
+### Dashes after a text
+
+A text such as _cresc._ can be followed by dashes that show how far it applies: _cresc. - - -_
+
+To export them as MusicXML dashes:
+1. Add a dash at the end of the text, as in `cresc. -`
+2. Insert another text, made only of a dash (`-`), below or above the last note covered by the dashes.
+   It must be on the same side of the staff as the text (or between the same two staves),
+   in the same system or in the next one.
+
 ### Rehearsal mark
 
 ![](../../../assets/images/rehearsal.png)

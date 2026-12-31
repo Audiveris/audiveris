@@ -7,13 +7,13 @@ on:
     inputs:
       regression:
         description: 'Regression test'
-        required: true
+        required: false
         type: choice
-        default: no_test
+        default: no_regression_test
         options:
-          - no_test
-          - test
-          - test_update
+          - no_regression_test
+          - regression_test
+          - regression_test_update
 
 permissions:
   contents: read
@@ -67,15 +67,15 @@ jobs:
           
       - name: Print out regression input (DEBUG)
         run: |
-          echo "regression=${{ inputs.regression }}"
+          echo "regression=${{ inputs.regression || 'no_regression_test'}}"
 
       - name: Update regression baseline?
-        if: inputs.regression =='test_update'
+        if: inputs.regression =='regression_test_update'
         run: |
           echo "AUDIVERIS_UPDATE_BASELINE=true" >> $GITHUB_ENV
 
       - name: Unit-Test Audiveris
-        run: ./gradlew test -Pregression=${{ inputs.regression }}
+        run: ./gradlew test -Pregression=${{ inputs.regression || 'no_regression_test'}}
 
       - name: Upload test reports and regression artifacts
         if: failure()
