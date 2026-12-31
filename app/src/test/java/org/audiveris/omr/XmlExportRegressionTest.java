@@ -109,6 +109,8 @@ import javax.xml.parsers.DocumentBuilderFactory;
  * and checks that the outputs exist, that the MusicXML has notes but no words nor credits,
  * and that no exception got logged.
  * <p>
+ * Another test checks that a chord left out of the export gets reported by a warning.
+ * <p>
  * When the environment variable {@code AUDIVERIS_UPDATE_BASELINE} is set to {@code true}
  * (or {@code 1}), the produced MusicXML becomes the new reference for each input file
  * (the previous reference being kept as {@code <name>.xml.orig}).
@@ -145,6 +147,12 @@ public class XmlExportRegressionTest
 
     /** Input file used by the batch print test, a small one. */
     private static final String PRINT_INPUT = "zizi.png";
+
+    /** Input file whose last chord in first measure, chord #92, has no voice nor time offset. */
+    private static final String NO_VOICE_INPUT = "chord_without_voice.omr";
+
+    /** Pattern to detect the warning about the chord not exported, whatever the locale. */
+    private static final Pattern NOT_EXPORTED = Pattern.compile("(?m)^WARN .*#92\\b");
 
     /** Constant to disable OCR. */
     private static final String NO_OCR_CONSTANT =
@@ -402,6 +410,50 @@ public class XmlExportRegressionTest
                     "Not a PDF file " + pdf,
                     "%PDF-",
                     new String(bytes, 0, Math.min(5, bytes.length), StandardCharsets.US_ASCII));
+            success = true;
+        } finally {
+            if (success) {
+                deleteTree(tempDir);
+            } else {
+                System.out.println("Artifacts kept in: " + tempDir);
+            }
+        }
+    }
+
+    //-----------------------------//
+    // testChordNotExportedWarning //
+    //-----------------------------//
+    /**
+     * Export a book where one chord has no voice, so is not exported, and check that a warning
+     * reports it.
+     */
+    @Test
+    public void testChordNotExportedWarning ()
+        throws IOException, InterruptedException
+    {
+        System.out.println("\n+++ testChordNotExportedWarning");
+
+        final Path input = regressionFolder.resolve(NO_VOICE_INPUT);
+        final Path tempDir = Files.createTempDirectory("xml-export-warning-");
+        final Path logFile = tempDir.resolve("audiveris-run.log");
+        boolean success = false;
+
+        try {
+            final Path inputCopy = Files.copy(input, tempDir.resolve(NO_VOICE_INPUT));
+
+            runAudiveris(
+                    logFile,
+                    TIMEOUT_SECONDS,
+                    tempDir,
+                    inputCopy.toAbsolutePath(),
+                    null,
+                    Files.createDirectories(tempDir.resolve("user")),
+                    Arrays.asList("-export"));
+
+            final String log = new String(Files.readAllBytes(logFile), StandardCharsets.UTF_8);
+            assertTrue(
+                    "No warning on chord not exported:\n" + tailOf(log, 20),
+                    NOT_EXPORTED.matcher(log).find());
             success = true;
         } finally {
             if (success) {
