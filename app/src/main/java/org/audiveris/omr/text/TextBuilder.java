@@ -286,6 +286,66 @@ public class TextBuilder
         TextLine.dump("System#" + system.getId() + " --- " + title, lines, withWords);
     }
 
+    //----------------------//
+    // extractDynamicsLines //
+    //----------------------//
+    /**
+     * Extract from the provided long lines the words that describe a change in dynamics,
+     * and that would get lost otherwise.
+     * <p>
+     * These are words such as "cresc." in a line considered as lyrics, and, whatever the line role,
+     * words printed as separate syllables, as in "cre - scen - do".
+     *
+     * @param longLines (input/output) the long lines, with their role
+     * @return the extracted lines, with Direction role
+     */
+    private List<TextLine> extractDynamicsLines (List<TextLine> longLines)
+    {
+        final List<TextLine> extracted = new ArrayList<>();
+
+        for (Iterator<TextLine> it = longLines.iterator(); it.hasNext();) {
+            final TextLine line = it.next();
+            final List<TextWord> others = new ArrayList<>(line.getWords());
+            final List<List<TextWord>> found = new ArrayList<>();
+
+            for (int i = 0; i < others.size(); i++) {
+                final List<TextWord> words = getDynamicsWords(line, others, i);
+
+                if (words != null) {
+                    found.add(new ArrayList<>(words));
+                    i = others.indexOf(words.get(0)) - 1;
+                    words.clear(); // This removes them from others
+                }
+            }
+
+            // With several other words, these are actual lyrics, perhaps about a crescendo
+            if (found.isEmpty() || (line.isLyrics() && (others.stream().filter(
+                    w -> DynamicsWord.lettersOf(w.getValue()).length() > 2)
+                    .count() > constants.maxOtherWords.getValue()))) {
+                continue;
+            }
+
+            for (List<TextWord> words : found) {
+                line.removeWords(words);
+
+                final TextLine dynamicsLine = new TextLine(sheet, words);
+                dynamicsLine.setRole(TextRole.Direction);
+                dynamicsLine.recutStandardWords();
+                extracted.add(dynamicsLine);
+                logger.debug("Dynamics {}", dynamicsLine);
+            }
+
+            // Signs such as "mf" are left to the symbols step
+            if (line.getWords().stream().allMatch(w -> DynamicsWord.isSign(w.getValue()))) {
+                it.remove();
+            } else {
+                guessRole(line);
+            }
+        }
+
+        return extracted;
+    }
+
     //-----------//
     // findBreak //
     //-----------//
@@ -351,6 +411,74 @@ public class TextBuilder
         logger.trace("gaps:{} breakIndex:{}", gaps, breakIndex);
 
         return breakIndex;
+    }
+
+    //------------------//
+    // getDynamicsWords //
+    //------------------//
+    /**
+     * Report the words, if any, that make a dynamics word starting at the provided index,
+     * together with the close words that go with it, as in "poco a poco cresc.".
+     *
+     * @param line  the line which contains the words
+     * @param words the words to browse
+     * @param first index of the first word to use
+     * @return the live sub-list of words found, or null
+     */
+    private List<TextWord> getDynamicsWords (TextLine line,
+                                             List<TextWord> words,
+                                             int first)
+    {
+        // Longest sequence that makes a dynamics word
+        final StringBuilder sb = new StringBuilder();
+        int end = -1;
+
+        for (int i = first; i < words.size(); i++) {
+            final String letters = DynamicsWord.lettersOf(words.get(i).getValue());
+
+            if (letters.isEmpty() && (i == first)) {
+                return null;
+            }
+
+            sb.append(letters);
+
+            if (sb.length() > DynamicsWord.MAX_LENGTH) {
+                break;
+            }
+
+            if (!letters.isEmpty() && (DynamicsWord.of(sb.toString()) != null)) {
+                end = i + 1;
+            }
+        }
+
+        // The other roles are correct for a word not split into syllables
+        if ((end == -1) || ((end == first + 1) && !line.isLyrics())) {
+            return null;
+        }
+
+        // Include the close words on both sides, but not a dynamics sign such as "mf"
+        final int maxGap = line.selectWordGap(scale);
+        int start = first;
+        int stop = end;
+
+        while ((start > 0) && !DynamicsWord.isSign(words.get(start - 1).getValue())
+                && (GeoUtil.xGap(
+                        words.get(start - 1).getBounds(),
+                        words.get(start).getBounds()) <= maxGap)) {
+            start--;
+        }
+
+        while ((stop < words.size()) && !DynamicsWord.isSign(words.get(stop).getValue())
+                && (GeoUtil.xGap(
+                        words.get(stop - 1).getBounds(),
+                        words.get(stop).getBounds()) <= maxGap)) {
+            stop++;
+        }
+
+        final boolean isMusical = DynamicsWord.areModifiers(words.subList(start, first))
+                && DynamicsWord.areModifiers(words.subList(end, stop));
+
+        return isMusical ? words.subList(start, stop) : null;
     }
 
     //----------------//
@@ -1000,6 +1128,9 @@ public class TextBuilder
         // Assign a role to each long line
         guessLongRoles(longLines);
 
+        // Set apart dynamics words, such as "cresc." or "cre - scen - do"
+        final List<TextLine> dynamicsLines = extractDynamicsLines(longLines);
+
         // Assign each lyric line to proper staff
         mapLyricLines(longLines);
 
@@ -1007,6 +1138,7 @@ public class TextBuilder
         watch.start("recomposeLines");
 
         final List<TextLine> lines = recomposeLines(longLines);
+        lines.addAll(dynamicsLines);
 
         // Retrieve candidate sections (not the usual horizontal or vertical sheet sections)
         watch.start("getSections");
@@ -1424,5 +1556,10 @@ public class TextBuilder
         private final Scale.Fraction maxLineDy = new Scale.Fraction(
                 1.0,
                 "Max vertical gap between two line chunks");
+
+        private final Constant.Integer maxOtherWords = new Constant.Integer(
+                "words",
+                3,
+                "Max number of other words in a lyrics line with a dynamics word");
     }
 }
