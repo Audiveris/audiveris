@@ -604,7 +604,7 @@ public class Part
         List<SlurInter> precedingOrphans = precedingPart.getSlurs(SlurInter.isEndingOrphan);
         Collections.sort(precedingOrphans, SlurInter.verticalComparator);
 
-        return getCrossSlurLinks(beginners, precedingOrphans);
+        return getCrossSlurLinks(beginners, precedingOrphans, false);
     }
 
     //-------------------//
@@ -619,7 +619,8 @@ public class Part
      *         prevSlur
      */
     public static Map<SlurInter, SlurInter> getCrossSlurLinks (List<SlurInter> beginners,
-                                                               List<SlurInter> precedingOrphans)
+                                                               List<SlurInter> precedingOrphans,
+                                                               boolean throughChains)
     {
         // Links: Slur -> prevSlur
         Map<SlurInter, SlurInter> links = new LinkedHashMap<>();
@@ -640,7 +641,7 @@ public class Part
                 // Check right side of previous slur
                 if ((prevSlur.getExtension(RIGHT) == null) && !links.containsValue(prevSlur)) {
                     // Check pitches compatibility
-                    if (slur.canExtend(prevSlur)) {
+                    if (slur.canExtend(prevSlur, throughChains)) {
                         links.put(slur, prevSlur);
 
                         continue SlurLoop;
