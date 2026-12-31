@@ -2231,6 +2231,9 @@ public class PartwiseBuilder
                 processRehearsal(rehearsal);
             }
 
+            // Chords not yet exported
+            final Set<AbstractChordInter> pendingChords = measure.getStandardChords();
+
             // Now voice per voice
             Rational timeCounter = Rational.ZERO;
 
@@ -2249,6 +2252,7 @@ public class PartwiseBuilder
                     clefIters.push(measure.getWidth(), chord.getTopStaff());
                     wedgeIters.push(chord.getTimeOffset());
                     processChord(chord);
+                    pendingChords.remove(chord);
 
                     if (stack.getActualDuration() != null) {
                         timeCounter = stack.getActualDuration();
@@ -2278,6 +2282,7 @@ public class PartwiseBuilder
 
                             // Delegate to the chord children directly
                             processChord(chord);
+                            pendingChords.remove(chord);
 
                             // Grace chord(s) after this chord?
                             processGraceChords(chord, RIGHT);
@@ -2298,6 +2303,13 @@ public class PartwiseBuilder
                 }
 
                 current.endVoice();
+            }
+
+            // Chords in no voice slot, their rhythm could not be resolved
+            if (!current.repeatCopying) {
+                for (AbstractChordInter chord : pendingChords) {
+                    logger.warn(ct.trans("chord.not.exported", chord, current.page, measure));
+                }
             }
 
             // Clefs that occur after time slots, if any
