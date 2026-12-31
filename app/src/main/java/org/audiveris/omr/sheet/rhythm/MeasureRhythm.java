@@ -21,7 +21,6 @@
 // </editor-fold>
 package org.audiveris.omr.sheet.rhythm;
 
-import org.audiveris.omr.GlobalMessages;
 import org.audiveris.omr.math.Rational;
 import static org.audiveris.omr.math.Rational.THREE_OVER_TWO;
 import static org.audiveris.omr.math.Rational.TWO_OVER_THREE;
