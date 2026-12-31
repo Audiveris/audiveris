@@ -1219,8 +1219,12 @@ public class BeamsBuilder
 
         // Look for aggregates of close instances
         for (Inter head : smallBlacks) {
-            Inter stem = stemOf(head);
-            Rectangle headBox = head.getBounds();
+            final Inter stem = stemOf(head);
+            if (stem == null) {
+                continue;
+            }
+
+            final Rectangle headBox = head.getBounds();
             headBox.grow(params.cueXMargin, params.cueYMargin);
 
             // Check among existing aggregates

@@ -35,6 +35,7 @@ import org.audiveris.omr.sheet.rhythm.Voice;
 import org.audiveris.omr.sheet.ui.ObjectUIModel;
 import org.audiveris.omr.sig.GradeImpacts;
 import org.audiveris.omr.sig.relation.AlterHeadRelation;
+import org.audiveris.omr.sig.relation.AlterOrnamentRelation;
 import org.audiveris.omr.sig.relation.Link;
 import org.audiveris.omr.sig.relation.Relation;
 import org.audiveris.omr.ui.symbol.FlatSymbol;
@@ -165,8 +166,8 @@ public class AlterInter
     @Override
     public boolean checkAbnormal ()
     {
-        // Check if a head is connected
-        setAbnormal(!sig.hasRelation(this, AlterHeadRelation.class));
+        // Check if a head or an ornament is connected
+        setAbnormal(!sig.hasRelation(this, AlterHeadRelation.class, AlterOrnamentRelation.class));
 
         return isAbnormal();
     }
@@ -263,7 +264,10 @@ public class AlterInter
     @Override
     public Voice getVoice ()
     {
-        for (Relation rel : sig.getRelations(this, AlterHeadRelation.class)) {
+        for (Relation rel : sig.getRelations(
+                this,
+                AlterHeadRelation.class,
+                AlterOrnamentRelation.class)) {
             return sig.getOppositeInter(this, rel).getVoice();
         }
 
