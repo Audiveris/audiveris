@@ -251,6 +251,7 @@ import java.lang.reflect.InvocationTargetException;
 import java.lang.reflect.Method;
 import java.math.BigDecimal;
 import java.math.BigInteger;
+import java.util.function.Predicate;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.HashMap;
@@ -353,6 +354,15 @@ public class PartwiseBuilder
 
     /** Number taken by the first half, waiting for the second half on the next page. */
     private final Map<SlurInter, Integer> crossPageNumbers = new HashMap<>();
+
+    /** Ties broken by a page break: slur on a page to the slur on the preceding page. */
+    private final Map<SlurInter, SlurInter> pageTies = new HashMap<>();
+
+    /** Alteration exported for each head, to be kept by the notes tied to it. */
+    private final Map<HeadInter, Integer> alterations = new HashMap<>();
+
+    /** Preceding page processed, if any. */
+    private Page precedingPage;
 
     /** Map of Tuplet numbers, reset for every Measure. */
     private final Map<TupletInter, Integer> tupletNumbers = new HashMap<>();
@@ -2812,7 +2822,12 @@ public class PartwiseBuilder
                     HeadInter head = (HeadInter) note;
                     Key key = current.keys.get(staff.getIndexInPart());
                     Integer fifths = (key != null) ? key.getFifths().intValue() : null;
-                    int alter = head.getAlteration(fifths);
+                    int alter = head.getAlteration(
+                            fifths,
+                            true,
+                            pageTies::get,
+                            alterations::get);
+                    alterations.put(head, alter);
 
                     if (alter != 0) {
                         pitch.setAlter(new BigDecimal(alter));
@@ -3710,6 +3725,46 @@ public class PartwiseBuilder
         }
     }
 
+    //------------------//
+    // retrievePageTies //
+    //------------------//
+    /**
+     * Retrieve the ties which are broken between the preceding page and this one.
+     *
+     * @param page the page about to be processed
+     */
+    private void retrievePageTies (Page page)
+    {
+        // Only the links of this page are needed
+        pageTies.clear();
+
+        if ((precedingPage != null) && (score.getLogicalParts() != null)) {
+            for (LogicalPart logicalPart : score.getLogicalParts()) {
+                final Part part = page.getFirstSystem().getPartById(logicalPart.getId());
+                final Part precedingPart = precedingPage.getLastSystem().getPartById(
+                        logicalPart.getId());
+
+                if ((part != null) && (precedingPart != null)) {
+                    Part.getCrossSlurLinks(
+                            getSlursOf(part, SlurInter.isBeginningOrphan),
+                            getSlursOf(precedingPart, SlurInter.isEndingOrphan),
+                            false)
+                            .forEach((slur, prevSlur) -> {
+                                if (slur.isTie()) {
+                                    pageTies.put(slur, prevSlur);
+                                }
+                            });
+                }
+            }
+        }
+
+        // Release the earlier heads, keeping the ones which start a tie into this page
+        alterations.keySet().retainAll(
+                pageTies.values().stream().map(prevSlur -> prevSlur.getHead(LEFT)).toList());
+
+        precedingPage = page;
+    }
+
     //-------------//
     // processStub //
     //-------------//
@@ -3740,6 +3795,7 @@ public class PartwiseBuilder
         current.pageMeasureIdOffset = score.getMeasureIdOffset(page);
         current.scale = page.getSheet().getScale();
         page.resetDurationDivisor();
+        retrievePageTies(page);
 
         isFirst.page = score.isFirst(page);
         isFirst.system = true;
