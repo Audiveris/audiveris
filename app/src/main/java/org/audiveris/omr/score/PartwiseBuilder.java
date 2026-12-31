@@ -335,6 +335,12 @@ public class PartwiseBuilder
     /** Map of numbers for the complete wedges. */
     private final Map<WedgeInter, Integer> wedgeNumbers = new HashMap<>();
 
+    /** Count of wedge numbers allocated so far. */
+    private int wedgeCount;
+
+    /** Map of the last wedges which go on in the next system, by LogicalPart, staff and shape. */
+    private final Map<LogicalPart, Map<List<Object>, BrokenWedge>> brokenWedges = new HashMap<>();
+
     /** Factory for ProxyMusic entities. */
     private final ObjectFactory factory = new ObjectFactory();
 
@@ -964,22 +970,134 @@ public class PartwiseBuilder
     //----------------//
     /**
      * Report the number which pairs the start and the stop of a wedge.
-     * An incomplete wedge gets a reserved number, so that it can't be paired with another one.
+     * An incomplete wedge gets a reserved number, so that it can't be paired with another one,
+     * except the two halves of a wedge broken by a system break, which share their own number.
      *
-     * @param wedge the wedge to number
+     * @param wedge   the wedge to number
+     * @param staff   the staff where this wedge is written
+     * @param pmWedge the start or the stop being written for this wedge
      * @return the wedge number, in the range 1 to 16
      */
-    private int getWedgeNumber (WedgeInter wedge)
+    private int getWedgeNumber (WedgeInter wedge,
+                                Staff staff,
+                                Wedge pmWedge)
     {
+        final Map<List<Object>, BrokenWedge> partWedges = brokenWedges.computeIfAbsent(
+                current.logicalPart,
+                p -> new HashMap<>());
+        final List<Object> key = List.of(staff.getIndexInPart(), wedge.getShape());
+        final SystemInfo system = wedge.getSig().getSystem();
+
+        // Forget the wedges with no second half in the system which follows them
+        partWedges.values().removeIf(first -> {
+            final SystemInfo firstSystem = first.wedge.getSig().getSystem();
+            return (system != firstSystem) && !isNextSystem(system, firstSystem);
+        });
+
         if (wedge.getChord(RIGHT) == null) {
+            if (isBroken(wedge, RIGHT, staff)) {
+                partWedges.put(key, new BrokenWedge(wedge, pmWedge, nextWedgeNumber()));
+            }
+
             return 15; // Start only
         }
 
         if (wedge.getChord(LEFT) == null) {
-            return 16; // Stop only
+            final BrokenWedge first = partWedges.get(key);
+
+            if ((first == null) || !isContinuation(wedge, first.wedge, staff)) {
+                return 16; // Stop only
+            }
+
+            partWedges.remove(key);
+            first.pmWedge.setNumber(first.number);
+
+            return first.number;
         }
 
-        return wedgeNumbers.computeIfAbsent(wedge, w -> wedgeNumbers.size() % 14 + 1);
+        return wedgeNumbers.computeIfAbsent(wedge, w -> nextWedgeNumber());
+    }
+
+    //----------//
+    // isBroken //
+    //----------//
+    /**
+     * Report whether a wedge is broken by the system break on the provided side.
+     * That is, the wedge is still open there, with no chord of its staff between it and the
+     * system limit.
+     *
+     * @param wedge the wedge to check
+     * @param side  RIGHT for the end of the system, LEFT for the beginning of the system
+     * @param staff the staff where this wedge is written
+     * @return true if so
+     */
+    private boolean isBroken (WedgeInter wedge,
+                              HorizontalSide side,
+                              Staff staff)
+    {
+        final SystemInfo system = wedge.getSig().getSystem();
+        final Scale scale = system.getSheet().getScale();
+
+        if (wedge.getSpread(side) < scale.toPixels(constants.minBrokenWedgeSpread)) {
+            return false;
+        }
+
+        final Rectangle box = wedge.getBounds();
+        final int end = box.x + box.width;
+
+        if ((side == RIGHT) && ((system.getLastStack().getRight() - end) > scale.toPixels(
+                constants.maxBrokenWedgeGap))) {
+            return false;
+        }
+
+        final Part part = wedge.getChord(side.opposite()).getPart();
+
+        return part.getMeasures().stream().flatMap(m -> m.getStandardChords().stream()).noneMatch(
+                ch -> ch.getStaves().contains(staff) //
+                        && ((side == LEFT) ? (ch.getCenter().x < box.x) : (ch.getCenter().x > end)));
+    }
+
+    //----------------//
+    // isContinuation //
+    //----------------//
+    /**
+     * Report whether a wedge without a start continues a wedge without a stop, located in the
+     * previous system, perhaps at the end of the previous page.
+     *
+     * @param wedge the wedge without a start
+     * @param first the last wedge of this shape which goes on after its system, in the same staff
+     * @param staff the staff where this wedge is written
+     * @return true if so
+     */
+    private boolean isContinuation (WedgeInter wedge,
+                                    WedgeInter first,
+                                    Staff staff)
+    {
+        return isBroken(wedge, LEFT, staff) //
+                && isNextSystem(wedge.getSig().getSystem(), first.getSig().getSystem());
+    }
+
+    //--------------//
+    // isNextSystem //
+    //--------------//
+    /**
+     * Report whether a system immediately follows another one, perhaps in the next page.
+     *
+     * @param system      the system to check
+     * @param firstSystem the other system
+     * @return true if so
+     */
+    private boolean isNextSystem (SystemInfo system,
+                                  SystemInfo firstSystem)
+    {
+        final SystemInfo previous = system.getPrecedingInPage();
+
+        if (previous != null) {
+            return previous == firstSystem;
+        }
+
+        return (firstSystem.getFollowingInPage() == null) && firstSystem.getPage().getRef().equals(
+                score.getPrecedingPageRef(current.page.getRef()));
     }
 
     //---------//
@@ -1182,6 +1300,28 @@ public class PartwiseBuilder
     }
 
     //- All processing Methods ---------------------------------------------------------------------
+    //-----------------//
+    // nextWedgeNumber //
+    //-----------------//
+    /**
+     * Allocate the next wedge number, except the numbers kept in the current logical part for
+     * the broken wedges which still wait for their second half.
+     *
+     * @return the wedge number, in the range 1 to 14
+     */
+    private int nextWedgeNumber ()
+    {
+        final List<Integer> kept = brokenWedges.get(current.logicalPart).values().stream().map(
+                BrokenWedge::number).toList();
+        int number;
+
+        do {
+            number = wedgeCount++ % 14 + 1;
+        } while (kept.contains(number) && (kept.size() < 14));
+
+        return number;
+    }
+
     //-------------------//
     // processArpeggiato //
     //-------------------//
@@ -3608,7 +3748,7 @@ public class PartwiseBuilder
             pmWedge.setDefaultX(toTenths(refPoint.getX() - referenceNote.getCenterLeft().x));
 
             // Number
-            pmWedge.setNumber(getWedgeNumber(wedge));
+            pmWedge.setNumber(getWedgeNumber(wedge, staff, pmWedge));
 
             // Everything is OK
             directionType.setWedge(pmWedge);
@@ -4050,6 +4190,24 @@ public class PartwiseBuilder
                 "count",
                 1,
                 "Default value for multirest measure count");
+
+        private final Scale.Fraction maxBrokenWedgeGap = new Scale.Fraction(
+                2.0,
+                "Maximum gap between a wedge broken by a system break and the system end");
+
+        private final Scale.Fraction minBrokenWedgeSpread = new Scale.Fraction(
+                0.3,
+                "Minimum spread of a broken wedge at the system break");
+    }
+
+    //-------------//
+    // BrokenWedge //
+    //-------------//
+    /** First half of a wedge broken by a system break, with its exported start and its number. */
+    private static record BrokenWedge (WedgeInter wedge,
+                                       Wedge pmWedge,
+                                       int number)
+    {
     }
 
     //---------//
