@@ -263,6 +263,8 @@ import java.util.Map.Entry;
 import java.util.Objects;
 import java.util.Set;
 import java.util.TreeMap;
+import java.util.function.Predicate;
+import java.util.stream.Collectors;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
 import java.util.regex.Matcher;
@@ -310,6 +312,12 @@ public class PartwiseBuilder
     /** Diatonic steps for each number of semitones within an octave. */
     private static final int[] DIATONIC_STEPS = { 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6 };
 
+    /** Number for a slur with no RIGHT head, which is started and never stopped. */
+    private static final int LONE_START_NUMBER = 16;
+
+    /** Number for a slur with no LEFT head, which is stopped but was never started. */
+    private static final int LONE_STOP_NUMBER = 15;
+  
     /** A text that ends with dashes, like "cresc. - - -", or that is made only of dashes. */
     private static final Pattern TRAILING_DASHES = Pattern.compile(
             "(|.*?[\\p{L}\\p{N}].*?[.\\s])[-_\u2013\u2014\\s]*[-_\u2013\u2014]\\s*");
@@ -339,6 +347,12 @@ public class PartwiseBuilder
 
     /** Map of Slur numbers, reset for every LogicalPart. */
     private final Map<SlurInter, Integer> slurNumbers = new HashMap<>();
+
+    /** Broken slurs across a page break: first half to second half. */
+    private final Map<SlurInter, SlurInter> crossPageSlurs = new HashMap<>();
+
+    /** Number taken by the first half, waiting for the second half on the next page. */
+    private final Map<SlurInter, Integer> crossPageNumbers = new HashMap<>();
 
     /** Map of Tuplet numbers, reset for every Measure. */
     private final Map<TupletInter, Integer> tupletNumbers = new HashMap<>();
@@ -1000,6 +1014,26 @@ public class PartwiseBuilder
     {
         Integer num = slurNumbers.get(slur);
 
+        if (num == null) {
+            // A lone slur, with a single head and no counterpart, never gets both ends from
+            // notes. It takes a number kept apart, so that it neither holds a number forever
+            // nor gets paired with the other slurs.
+            if ((slur.getExtension(LEFT) == null) && (slur.getExtension(RIGHT) == null)) {
+                if ((slur.getHead(RIGHT) == null) && !crossPageSlurs.containsKey(slur)) {
+                    return LONE_START_NUMBER;
+                }
+
+                if (slur.getHead(LEFT) == null) {
+                    return LONE_STOP_NUMBER;
+                }
+            }
+
+            // The second half of a slur whose first half was not exported is never started either
+            if ((slur.getExtension(LEFT) != null) && (slur.getHead(LEFT) == null)) {
+                return LONE_STOP_NUMBER;
+            }
+        }
+
         if (num != null) {
             if (keepNumber) {
                 // The slur resumes in this system, its number is needed once more
@@ -1013,7 +1047,7 @@ public class PartwiseBuilder
             return num;
         } else {
             // Determine first available number
-            for (int i = 1; i <= MAX_LEVEL_NUMBER; i++) {
+            for (int i = 1; i < LONE_STOP_NUMBER; i++) {
                 if (!slurNumbers.containsValue(i)) {
                     if (slur.getExtension(RIGHT) != null) {
                         slurNumbers.put(slur.getExtension(RIGHT), i);
@@ -2268,6 +2302,19 @@ public class PartwiseBuilder
         // Reset numbers
         slurNumbers.clear();
 
+        // Except those of the slurs which resume from the preceding page
+        final Part firstPart = current.page.getFirstSystem().getPartById(logicalPart.getId());
+
+        if (firstPart != null) {
+            for (SlurInter slur : getSlursOf(firstPart, s -> true)) {
+                final Integer num = crossPageNumbers.remove(slur);
+
+                if (num != null) {
+                    slurNumbers.put(slur, num);
+                }
+            }
+        }
+
         // Process all systems in page
         for (SystemInfo system : current.page.getSystems()) {
             processSystem(system);
@@ -3140,9 +3187,86 @@ public class PartwiseBuilder
         final List<SheetStub> scoreStubs = score.getStubs();
         logger.info(ct.trans("exporting.sheets", Book.ids(scoreStubs)));
 
-        for (SheetStub stub : scoreStubs) {
+        for (int i = 0; i < scoreStubs.size(); i++) {
+            final SheetStub stub = scoreStubs.get(i);
+
+            // Only the following page is needed, to pair the slurs broken by the page break
+            if ((i + 1) < scoreStubs.size()) {
+                retrieveCrossPageSlurs(getScorePage(stub), getScorePage(scoreStubs.get(i + 1)));
+            } else {
+                crossPageSlurs.clear();
+            }
+
             processStub(stub, partMap);
         }
+    }
+
+    //------------------------//
+    // retrieveCrossPageSlurs //
+    //------------------------//
+    /**
+     * Retrieve the slurs broken by the break between two pages, so that both halves get the
+     * same number.
+     * <p>
+     * No extension is set between two pages, hence each half looks like a lone slur.
+     * Only the pairs whose halves have each a single head are retrieved.
+     *
+     * @param prevPage the page about to be processed
+     * @param page     the page that follows it
+     */
+    private void retrieveCrossPageSlurs (Page prevPage,
+                                         Page page)
+    {
+        crossPageSlurs.clear();
+
+        for (LogicalPart logicalPart : score.getLogicalParts()) {
+            final Part part = page.getFirstSystem().getPartById(logicalPart.getId());
+            final Part precedingPart = prevPage.getLastSystem().getPartById(logicalPart.getId());
+
+            if ((part == null) || (precedingPart == null)) {
+                continue;
+            }
+
+            Part.getCrossSlurLinks(
+                    getSlursOf(part, SlurInter.isBeginningOrphan),
+                    getSlursOf(precedingPart, SlurInter.isEndingOrphan))
+                    .forEach( (slur, prevSlur) -> {
+                        if (!slur.isTie()) {
+                            crossPageSlurs.put(prevSlur, slur);
+                        }
+                    });
+        }
+    }
+
+    //--------------//
+    // getScorePage //
+    //--------------//
+    /**
+     * Report the page of the provided sheet stub that belongs to the score.
+     */
+    private Page getScorePage (SheetStub stub)
+    {
+        return stub.getSheet().getPages().get(score.getSheetPageId(stub.getNumber()) - 1);
+    }
+
+    //------------//
+    // getSlursOf //
+    //------------//
+    /**
+     * Report the slurs of a system part, top down.
+     * <p>
+     * They are read from the system SIG, since the part does not list all the orphan slurs of
+     * a saved book.
+     */
+    private static List<SlurInter> getSlursOf (Part part,
+                                               Predicate<SlurInter> predicate)
+    {
+        return part.getSystem().getSig().inters(SlurInter.class).stream() //
+                .map(inter -> (SlurInter) inter) //
+                .filter(slur -> !slur.isRemoved() && (slur.getPart() == part)) //
+                .filter(predicate) //
+                .sorted(SlurInter.verticalComparator) //
+                .collect(Collectors.toList());
     }
 
     //--------------//
@@ -3556,6 +3680,11 @@ public class PartwiseBuilder
                 // keeps its number until its RIGHT side is reached
                 final boolean keepNumber = isStart && (slur.getExtension(LEFT) != null);
                 Integer num = getSlurNumber(slur, keepNumber);
+                final SlurInter nextPageSlur = crossPageSlurs.get(slur);
+
+                if ((nextPageSlur != null) && (num != null)) {
+                    crossPageNumbers.put(nextPageSlur, num);
+                }
 
                 if (isStart) {
                     if (slur.getExtension(LEFT) != null) {
