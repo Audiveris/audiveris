@@ -595,9 +595,6 @@ public class Part
     {
         Objects.requireNonNull(precedingPart, "Null part to connect Slurs with");
 
-        // Links: Slur -> prevSlur
-        Map<SlurInter, SlurInter> links = new LinkedHashMap<>();
-
         // Slurs at the beginning of the current system part, either orphan on their LEFT
         // side, or connected to the very first note of the part
         List<SlurInter> beginners = getSlurs(
@@ -606,6 +603,26 @@ public class Part
 
         List<SlurInter> precedingOrphans = precedingPart.getSlurs(SlurInter.isEndingOrphan);
         Collections.sort(precedingOrphans, SlurInter.verticalComparator);
+
+        return getCrossSlurLinks(beginners, precedingOrphans);
+    }
+
+    //-------------------//
+    // getCrossSlurLinks //
+    //-------------------//
+    /**
+     * Retrieve possible links between the provided candidate slurs.
+     *
+     * @param beginners        candidate slurs at the beginning of a part, top down
+     * @param precedingOrphans orphan slurs at the end of the preceding part, top down
+     * @return the map of links, perhaps empty. Map key is the beginner slur, map value is the
+     *         prevSlur
+     */
+    public static Map<SlurInter, SlurInter> getCrossSlurLinks (List<SlurInter> beginners,
+                                                               List<SlurInter> precedingOrphans)
+    {
+        // Links: Slur -> prevSlur
+        Map<SlurInter, SlurInter> links = new LinkedHashMap<>();
 
         // Connect the orphans as much as possible
         SlurLoop:
