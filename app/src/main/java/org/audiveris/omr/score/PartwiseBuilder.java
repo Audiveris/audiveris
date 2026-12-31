@@ -3742,7 +3742,8 @@ public class PartwiseBuilder
             for (SystemInfo system : current.page.getSystems()) {
                 final Part part = system.getPartById(current.logicalPart.getId());
 
-                if ((part != null) && (i < part.getStaves().size())) {
+                // A part which appears only later on the page starts here as a dummy part
+                if ((part != null) && !part.isDummy() && (i < part.getStaves().size())) {
                     pageStaves.add(part.getStaves().get(i));
                 }
             }
@@ -4968,9 +4969,7 @@ public class PartwiseBuilder
                 getAttributes().getStaffDetails().add(staffDetails);
 
                 // Small staves?
-                if (!measure.isDummy()) {
-                    processStaffSizes(staffDetails);
-                }
+                processStaffSizes(staffDetails);
             }
 
             // Measure numbering?
