@@ -45,6 +45,7 @@ import org.audiveris.omr.sheet.SystemInfo;
 import org.audiveris.omr.sheet.SystemManager;
 import org.audiveris.omr.sheet.grid.LineInfo;
 import org.audiveris.omr.sig.SIGraph;
+import org.audiveris.omr.sig.inter.BeatUnitInter;
 import org.audiveris.omr.sig.inter.ChordNameInter;
 import org.audiveris.omr.sig.inter.LyricItemInter;
 import org.audiveris.omr.sig.inter.LyricLineInter;
@@ -205,6 +206,34 @@ public class TextBuilder
         }
     }
 
+    //-----------------//
+    // createMetronome //
+    //-----------------//
+    /**
+     * Create a metronome mark out of the provided line.
+     * <p>
+     * In engine mode, a line with no beat unit recognized, such as "Coda: 2 fois", is not a
+     * metronome mark and is thus kept as a mere direction.
+     *
+     * @param line         the provided text line, its role may get modified
+     * @param createdWords (output) the words created for a metronome mark
+     * @return the created sentence
+     */
+    private SentenceInter createMetronome (TextLine line,
+                                           List<WordInter> createdWords)
+    {
+        final MetronomeInter metro = MetronomeInter.create(line, system, false, createdWords);
+
+        if (isManual() || createdWords.stream().anyMatch(w -> w instanceof BeatUnitInter)) {
+            return metro;
+        }
+
+        createdWords.clear();
+        line.setRole(TextRole.Direction);
+
+        return SentenceInter.create(line);
+    }
+
     //--------------------//
     // createSystemInters //
     //--------------------//
@@ -222,13 +251,13 @@ public class TextBuilder
                 line.setRole(TextRole.UnknownRole); // Role guess failed or gave nothing
             }
 
-            final TextRole role = line.getRole();
-            final SentenceInter sentence = switch (role) {
+            final SentenceInter sentence = switch (line.getRole()) {
                 case Lyrics -> LyricLineInter.create(line);
                 case ChordName -> ChordNameInter.create(line);
-                case Metronome -> MetronomeInter.create(line, system, false, createdWords);
+                case Metronome -> createMetronome(line, createdWords);
                 default -> SentenceInter.create(line);
             };
+            final TextRole role = line.getRole();
 
             // Related staff (can still be modified later)
             Staff staff = line.getStaff();
