@@ -117,7 +117,7 @@ public class ChordGraceRelation
                 "Maximum horizontal distance between grace & head centers");
 
         private final Scale.Fraction yGapMax = new Scale.Fraction(
-                1.5,
+                2.5,
                 "Maximum vertical distance between grace & head centers");
     }
 }

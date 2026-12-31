@@ -312,7 +312,7 @@
       </note>
       <direction placement="above">
         <direction-type>
-          <wedge type="crescendo" number="1" spread="0" default-x="-14" default-y="32"></wedge>
+          <wedge type="crescendo" number="1" default-x="-14" default-y="32"></wedge>
         </direction-type>
       </direction>
       <note default-x="116">
@@ -390,7 +390,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="16" spread="0" default-x="10"></wedge>
+          <wedge type="stop" number="16" default-x="10"></wedge>
         </direction-type>
       </direction>
       <note default-x="130">
@@ -624,7 +624,7 @@
       </note>
       <direction placement="above">
         <direction-type>
-          <words default-y="14" relative-x="-20" font-family="serif" font-size="14">Rit.</words>
+          <words default-y="14" relative-x="-20" font-size="14">Rit.</words>
         </direction-type>
       </direction>
       <note default-x="225">
@@ -665,7 +665,7 @@
     <measure number="14" width="260">
       <direction placement="above">
         <direction-type>
-          <words default-y="14" relative-x="-22" font-family="serif" font-size="13">Tempo</words>
+          <words default-y="14" relative-x="-22" font-size="13">Tempo</words>
         </direction-type>
       </direction>
       <note default-x="30">
@@ -805,7 +805,7 @@
       </attributes>
       <direction placement="above">
         <direction-type>
-          <words default-y="13" relative-x="49" font-family="serif" font-size="14">Express.</words>
+          <words default-y="13" relative-x="49" font-size="14">Express.</words>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -974,7 +974,7 @@
     <measure number="2" width="312">
       <direction>
         <direction-type>
-          <wedge type="stop" number="2" spread="0" default-x="14"></wedge>
+          <wedge type="stop" number="2" default-x="14"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1057,7 +1057,7 @@
       </note>
       <direction placement="above">
         <direction-type>
-          <wedge type="crescendo" number="3" spread="0" default-x="10" default-y="46"></wedge>
+          <wedge type="crescendo" number="3" default-x="10" default-y="46"></wedge>
         </direction-type>
         <staff>2</staff>
       </direction>
@@ -1199,7 +1199,7 @@
     <measure number="3" width="258">
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="4" spread="0" default-x="-7" default-y="-70"></wedge>
+          <wedge type="crescendo" number="4" default-x="-7" default-y="-70"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1374,7 +1374,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="5" spread="0" default-x="10"></wedge>
+          <wedge type="stop" number="5" default-x="10"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1655,7 +1655,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="6" spread="0" default-x="2" default-y="-79"></wedge>
+          <wedge type="crescendo" number="6" default-x="2" default-y="-79"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1932,7 +1932,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="7" spread="0" default-x="0" default-y="-81"></wedge>
+          <wedge type="crescendo" number="7" default-x="0" default-y="-81"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2133,7 +2133,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="8" spread="0" default-x="8" default-y="-77"></wedge>
+          <wedge type="crescendo" number="8" default-x="8" default-y="-77"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2359,7 +2359,7 @@
       </note>
       <direction placement="above">
         <direction-type>
-          <wedge type="crescendo" number="15" spread="0" default-x="11" default-y="42"></wedge>
+          <wedge type="crescendo" number="15" default-x="11" default-y="42"></wedge>
         </direction-type>
         <staff>2</staff>
       </direction>
@@ -2496,13 +2496,13 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="16" spread="0" default-x="-4"></wedge>
+          <wedge type="stop" number="16" default-x="-4"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
       <direction placement="above">
         <direction-type>
-          <words default-y="22" relative-x="-36" font-family="serif" font-size="14">Rit.</words>
+          <words default-y="22" relative-x="-36" font-size="14">Rit.</words>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2877,7 +2877,7 @@
     <measure number="10" width="272">
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="9" spread="0" default-x="-5" default-y="-70"></wedge>
+          <wedge type="crescendo" number="9" default-x="-5" default-y="-70"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -3195,7 +3195,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="10" spread="0" default-x="12"></wedge>
+          <wedge type="stop" number="10" default-x="12"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -3333,7 +3333,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="11" spread="0" default-x="-5" default-y="-88"></wedge>
+          <wedge type="crescendo" number="11" default-x="-5" default-y="-88"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -3365,7 +3365,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="12" spread="0" default-x="0"></wedge>
+          <wedge type="stop" number="12" default-x="0"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -4174,7 +4174,7 @@
       </forward>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="15" spread="0" default-x="-11" default-y="-82"></wedge>
+          <wedge type="crescendo" number="15" default-x="-11" default-y="-82"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -4298,7 +4298,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="13" spread="0" default-x="4"></wedge>
+          <wedge type="stop" number="13" default-x="4"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>

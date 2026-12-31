@@ -56,6 +56,7 @@ import org.audiveris.omr.sig.inter.LyricItemInter;
 import org.audiveris.omr.sig.inter.SentenceInter;
 import org.audiveris.omr.sig.inter.StemInter;
 import org.audiveris.omr.sig.inter.WordInter;
+import org.audiveris.omr.text.DynamicsWord;
 import org.audiveris.omr.ui.BoardsPane;
 import org.audiveris.omr.util.ByteUtil;
 
@@ -368,6 +369,14 @@ public class SymbolsFilter
                     // Save the lyrics
                     if (inter instanceof LyricItemInter item) {
                         strongs.add(item);
+                        continue;
+                    }
+
+                    // Save the dynamics words, with their short syllables and dashes
+                    if (inter instanceof WordInter word
+                            && (inter.getEnsemble() instanceof SentenceInter sentence)
+                            && DynamicsWord.isPart(word.getValue(), sentence.getValue())) {
+                        strongs.add(inter);
                         continue;
                     }
 

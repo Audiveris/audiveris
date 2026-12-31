@@ -798,15 +798,17 @@ public class MetronomeInter
             staff = system.getStaffAtOrBelow(center);
         }
 
-        // We target the first chord in the underlying stack of the containing system,
-        // regardless of the metronome precise abscissa
-        MeasureStack stack = system.getStackAt(center);
+        // We target the chord below the beginning of the metronome
+        // (with a margin of one interline, since it can start slightly before the measure)
+        final int margin = system.getSheet().getScale().getInterline();
+        final Point left = new Point(getBounds().x + margin, center.y);
+        MeasureStack stack = system.getStackAt(left);
 
         if (stack == null) {
             stack = system.getStacks().getFirst();
         }
 
-        final AbstractChordInter chord = stack.getStandardChordBelow(center, null);
+        final AbstractChordInter chord = stack.getStandardChordBelow(left, null);
 
         if (chord != null) {
             return Collections.singleton(new Link(chord, new ChordSentenceRelation(), false));
