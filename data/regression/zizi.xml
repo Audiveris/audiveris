@@ -92,6 +92,16 @@
         </clef>
         <staff-details print-object="yes"></staff-details>
       </attributes>
+      <direction placement="above">
+        <direction-type>
+          <metronome default-y="32" relative-x="-33">
+            <beat-unit>quarter</beat-unit>
+            <per-minute>100 env.</per-minute>
+          </metronome>
+        </direction-type>
+        <staff>1</staff>
+        <sound tempo="100"></sound>
+      </direction>
       <note default-x="69">
         <pitch>
           <step>C</step>
@@ -118,16 +128,6 @@
         <beam number="1">end</beam>
         <beam number="2">backward hook</beam>
       </note>
-      <direction placement="above">
-        <direction-type>
-          <metronome default-y="32" relative-x="-88">
-            <beat-unit>quarter</beat-unit>
-            <per-minute>100 env.</per-minute>
-          </metronome>
-        </direction-type>
-        <staff>1</staff>
-        <sound tempo="100"></sound>
-      </direction>
       <note default-x="124">
         <pitch>
           <step>A</step>
