@@ -129,6 +129,7 @@ import org.audiveris.proxymusic.Clef;
 import org.audiveris.proxymusic.ClefSign;
 import org.audiveris.proxymusic.Coda;
 import org.audiveris.proxymusic.Credit;
+import org.audiveris.proxymusic.Dashes;
 import org.audiveris.proxymusic.Defaults;
 import org.audiveris.proxymusic.Degree;
 import org.audiveris.proxymusic.DegreeAlter;
@@ -174,6 +175,7 @@ import org.audiveris.proxymusic.Notehead;
 import org.audiveris.proxymusic.NoteheadValue;
 import org.audiveris.proxymusic.ObjectFactory;
 import org.audiveris.proxymusic.OctaveShift;
+import org.audiveris.proxymusic.Offset;
 import org.audiveris.proxymusic.Ornaments;
 import org.audiveris.proxymusic.OtherText;
 import org.audiveris.proxymusic.OverUnder;
@@ -261,6 +263,8 @@ import java.util.Set;
 import java.util.TreeMap;
 import java.util.concurrent.ExecutionException;
 import java.util.concurrent.Future;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 
 /**
  * Class <code>PartwiseBuilder</code> builds a ProxyMusic MusicXML {@link ScorePartwise}
@@ -304,6 +308,10 @@ public class PartwiseBuilder
     /** Diatonic steps for each number of semitones within an octave. */
     private static final int[] DIATONIC_STEPS = { 0, 1, 1, 2, 2, 3, 3, 4, 5, 5, 6, 6 };
 
+    /** A text that ends with dashes, like "cresc. - - -", or that is made only of dashes. */
+    private static final Pattern TRAILING_DASHES = Pattern.compile(
+            "(|.*?[\\p{L}\\p{N}].*?[.\\s])[-_\u2013\u2014\\s]*[-_\u2013\u2014]\\s*");
+
     //~ Instance fields ----------------------------------------------------------------------------
 
     /** The ScorePartwise instance to be populated. */
@@ -320,6 +328,9 @@ public class PartwiseBuilder
 
     /** Current flags. */
     private final IsFirst isFirst = new IsFirst();
+
+    /** Latest dashed line by logical part ID, staff and side of the staff. */
+    private final Map<String, DashedLine> dashedLines = new HashMap<>();
 
     /** Map of OctaveShift numbers, reset for every (physical) Part. */
     private final Map<OctaveShiftInter, Integer> octaveShiftNumbers = new HashMap<>();
@@ -544,6 +555,63 @@ public class PartwiseBuilder
         } catch (Exception ex) {
             logger.warn(ct.trans("error.checking.octave.shift.side.on", side, chord, ex), ex);
         }
+    }
+
+    //--------------------//
+    // continueDashedLine //
+    //--------------------//
+    /**
+     * Try to use a dash-only sentence as the continuation of the latest dashed line at the same
+     * place, found in the same system or in the preceding one.
+     * <p>
+     * Between two staves of a part, the sentence can be linked to one staff and the line to the
+     * other one.
+     *
+     * @param sentence the dash-only sentence, linked to the current note
+     * @return true if the dashed line was extended to the end of the sentence
+     */
+    private boolean continueDashedLine (SentenceInter sentence)
+    {
+        final int number = dashedLineNumber(sentence);
+        final int facing = ((number % 2) == 0) ? (number - 3) : (number + 3);
+
+        for (int n : new int[] { number, facing }) {
+            final DashedLine line = dashedLines.get(dashedLineKey(n));
+
+            if ((line != null) && line.isContinuedIn(current.system)) {
+                line.extendTo(sentence);
+
+                return true;
+            }
+        }
+
+        return false;
+    }
+
+    //---------------//
+    // dashedLineKey //
+    //---------------//
+    private String dashedLineKey (int number)
+    {
+        return current.logicalPart.getPid() + "/" + number;
+    }
+
+    //------------------//
+    // dashedLineNumber //
+    //------------------//
+    /**
+     * Report the number of a dashed line in its part: 1, 3... below staves 1, 2...
+     * and 2, 4... above them.
+     *
+     * @param sentence a sentence linked to the current note
+     * @return the number for the sentence
+     */
+    private int dashedLineNumber (SentenceInter sentence)
+    {
+        final Staff staff = current.note.getStaff();
+        final boolean isAbove = staff.pitchPositionOf(sentence.getCenter()) < 0;
+
+        return 1 + (2 * staff.getIndexInPart()) + (isAbove ? 1 : 0);
     }
 
     //-----------------//
@@ -1496,6 +1564,12 @@ public class PartwiseBuilder
         }
 
         checkOctaveShift(chord, RIGHT); // Check for octave shift stop
+
+        for (DashedLine line : dashedLines.values()) {
+            if (line.endChord == chord) {
+                line.writeStop(chord.getEndTime()); // Stop of dashes that follow a text
+            }
+        }
     }
 
     //------------------//
@@ -1638,7 +1712,21 @@ public class PartwiseBuilder
         try {
             logger.debug("Visiting {}", sentence);
 
-            final String content = sentence.getValue();
+            String content = sentence.getValue();
+            DashedLine dashedLine = null;
+
+            final Matcher dashes = TRAILING_DASHES.matcher(content);
+            if (!(sentence instanceof MetronomeInter) && dashes.matches()) {
+                final String text = dashes.group(1).trim();
+
+                if (!text.isEmpty()) {
+                    content = text;
+                    dashedLine = new DashedLine(sentence);
+                } else if (continueDashedLine(sentence)) {
+                    return;
+                }
+            }
+
             final Direction direction = factory.createDirection();
             final Point2D location = sentence.getLocation();
 
@@ -1715,10 +1803,26 @@ public class PartwiseBuilder
                 setFontInfo(pmWords, sentence);
 
                 directionType.getWordsOrSymbol().add(pmWords);
+
+                if (dashedLine != null) {
+                    dashedLine.placement = direction.getPlacement();
+
+                    final DashedLine old = dashedLines.put(
+                            dashedLineKey(dashedLine.number),
+                            dashedLine);
+                    if (old != null) {
+                        old.stopBefore(current.note.getChord()); // If not yet written
+                    }
+                }
             }
 
             // Everything is now OK
             current.pmMeasure.getNoteOrBackupOrForward().add(direction);
+
+            if (dashedLine != null) {
+                // NOTA: Dashes are put in a separate direction, to keep the font of the text
+                dashedLine.writeDashes(StartStopContinue.START);
+            }
         } catch (Exception ex) {
             logger.warn(ct.trans("error.visiting.in", sentence, current.page, ex), ex);
         }
@@ -2305,6 +2409,13 @@ public class PartwiseBuilder
 
             // Wedges that occur after time slots, if any
             wedgeIters.push(null);
+
+            // Dashes stops not yet written, if any
+            for (DashedLine line : dashedLines.values()) {
+                if (line.endChord.getMeasure() == measure) {
+                    line.writeStop(timeCounter);
+                }
+            }
 
             // Right Barline
             if (!measure.isDummy()) {
@@ -4004,6 +4115,170 @@ public class PartwiseBuilder
                 while (it.hasNext()) {
                     TimedWedge event = it.next();
                     processWedge(event.wedge, event.side, event.referenceNote);
+                }
+            }
+        }
+    }
+
+    //------------//
+    // DashedLine //
+    //------------//
+    /**
+     * Handles the dashes printed after a text to show how far it applies, like "cresc. - - -".
+     */
+    private class DashedLine
+    {
+        final Staff staff = current.note.getStaff();
+
+        final int number;
+
+        AboveBelow placement;
+
+        /** Last system reached by the line. */
+        SystemInfo system;
+
+        /** Last chord covered by the line. */
+        AbstractChordInter endChord;
+
+        /** The stop direction, once written, and its measure. */
+        Direction stop;
+
+        ScorePartwise.Part.Measure stopMeasure;
+
+        DashedLine (SentenceInter sentence)
+        {
+            number = dashedLineNumber(sentence);
+            extendTo(sentence);
+        }
+
+        /**
+         * Extend the line to the last chord covered by the sentence, unless it already goes
+         * at least as far.
+         */
+        final void extendTo (SentenceInter sentence)
+        {
+            final AbstractChordInter chord = lastChordOf(sentence);
+
+            if ((system == current.system) && !isBefore(endChord, chord)) {
+                return;
+            }
+
+            if (stop != null) {
+                stopMeasure.getNoteOrBackupOrForward().remove(stop);
+                stop = null;
+            }
+
+            system = current.system;
+            endChord = chord;
+        }
+
+        /**
+         * Report the last chord of the current staff that starts before the end of the sentence.
+         * If the music then goes on in another staff of the part, the last such chord there.
+         */
+        private AbstractChordInter lastChordOf (SentenceInter sentence)
+        {
+            final Staff currentStaff = current.note.getStaff();
+            final int xMax = sentence.getBounds().x + sentence.getBounds().width;
+            final List<AbstractChordInter> chords = new ArrayList<>();
+            AbstractChordInter inStaff = current.note.getChord();
+
+            for (Measure measure : current.measure.getPart().getMeasures()) {
+                for (AbstractChordInter chord : measure.getStandardChords()) {
+                    if (chord.getCenterLeft().x <= xMax) {
+                        chords.add(chord);
+
+                        if ((chord.getTopStaff() == currentStaff) && isBefore(inStaff, chord)) {
+                            inStaff = chord;
+                        }
+                    }
+                }
+            }
+
+            AbstractChordInter last = inStaff;
+
+            for (AbstractChordInter chord : chords) {
+                if (isBefore(last, chord) && !overlap(inStaff, chord)) {
+                    last = chord;
+                }
+            }
+
+            return last;
+        }
+
+        private boolean isBefore (AbstractChordInter one,
+                                  AbstractChordInter two)
+        {
+            return one.getCenterLeft().x < two.getCenterLeft().x;
+        }
+
+        /** Report whether the second chord starts before the end of the first one. */
+        private boolean overlap (AbstractChordInter one,
+                                 AbstractChordInter two)
+        {
+            return (one.getMeasure() == two.getMeasure()) && ((one.getEndTime() == null) || (two
+                    .getTimeOffset() == null) || (two.getTimeOffset().compareTo(
+                            one.getEndTime()) < 0));
+        }
+
+        boolean isContinuedIn (SystemInfo other)
+        {
+            if ((other == system) || (other.getPrecedingInPage() == system)) {
+                return true;
+            }
+
+            // From the last system of a page to the first system of the next page
+            return (other.getPrecedingInPage() == null) && (system.getFollowingInPage() == null)
+                    && (score.getPageIndex(other.getPage()) == (1 + score.getPageIndex(
+                            system.getPage())));
+        }
+
+        /** Write the stop before a new line that starts on the provided chord. */
+        void stopBefore (AbstractChordInter chord)
+        {
+            final boolean isOver = (endChord.getMeasure() == chord.getMeasure()) && !overlap(
+                    endChord,
+                    chord);
+            writeStop(isOver ? chord.getTimeOffset() : null);
+        }
+
+        Direction writeDashes (StartStopContinue type)
+        {
+            final Dashes pmDashes = factory.createDashes();
+            pmDashes.setType(type);
+            pmDashes.setNumber(number);
+
+            final DirectionType directionType = factory.createDirectionType();
+            directionType.setDashes(pmDashes);
+
+            final Direction direction = factory.createDirection();
+            direction.getDirectionType().add(directionType);
+            direction.setPlacement(placement);
+            insertStaffId(direction, staff);
+            current.pmMeasure.getNoteOrBackupOrForward().add(direction);
+
+            return direction;
+        }
+
+        /**
+         * Write the stop of the line, at the end of its last chord, unless already written.
+         *
+         * @param time the current time in measure, or null to write the stop right here
+         */
+        void writeStop (Rational time)
+        {
+            if (stop == null) {
+                stop = writeDashes(StartStopContinue.STOP);
+                stopMeasure = current.pmMeasure;
+
+                final Rational endTime = endChord.getEndTime();
+
+                if ((time != null) && (endTime != null) && !endTime.equals(time)
+                        && (current.page.getDurationDivisor() != null)) {
+                    final Offset offset = factory.createOffset();
+                    offset.setValue(
+                            new BigDecimal(current.page.simpleDurationOf(endTime.minus(time))));
+                    stop.setOffset(offset);
                 }
             }
         }
