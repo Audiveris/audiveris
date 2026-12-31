@@ -3948,8 +3948,6 @@ public class PartwiseBuilder
         }
     }
 
-    //--------------//
-    // processWedge //
     //-------------//
     // wedgeOffset //
     //-------------//
@@ -3970,6 +3968,8 @@ public class PartwiseBuilder
         return eventTime.minus(position);
     }
 
+    //--------------//
+    // processWedge //
     //--------------//
     private void processWedge (WedgeInter wedge,
                                HorizontalSide side,
