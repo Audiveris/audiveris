@@ -315,23 +315,36 @@ public class SlurInter
      */
     public boolean canExtend (SlurInter prevSlur)
     {
-        // Retrieve prev staff, using the left note head of the prev slur
-        HeadInter prevHead = prevSlur.getHead(LEFT);
+        return canExtend(prevSlur, false);
+    }
 
-        if (prevHead == null) {
+    //-----------//
+    // canExtend //
+    //-----------//
+    /**
+     * Check whether this slur can connect to the prevSlur of the preceding system.
+     *
+     * @param prevSlur      the previous slur
+     * @param throughChains true to accept a piece with no head, whose staff is then given by
+     *                      the head found further along its chain of extensions
+     * @return true if found compatible
+     */
+    public boolean canExtend (SlurInter prevSlur,
+                              boolean throughChains)
+    {
+        // Retrieve prev staff, using the left note head of the prev slur
+        final Staff prevStaff = prevSlur.getStaffFrom(LEFT, throughChains);
+
+        if (prevStaff == null) {
             return false;
         }
-
-        Staff prevStaff = prevHead.getStaff();
 
         // Retrieve this staff, using the right note head of this slur
-        HeadInter head = getHead(RIGHT);
+        final Staff thisStaff = getStaffFrom(RIGHT, throughChains);
 
-        if (head == null) {
+        if (thisStaff == null) {
             return false;
         }
-
-        Staff thisStaff = head.getStaff();
 
         // Check that part-based staff indices are the same
         if (prevStaff.getIndexInPart() != thisStaff.getIndexInPart()) {
@@ -745,6 +758,44 @@ public class SlurInter
     public SlurInfo getInfo ()
     {
         return info;
+    }
+
+    //--------------//
+    // getStaffFrom //
+    //--------------//
+    /**
+     * Report the staff, within the system of this slur, indicated by the head on the provided
+     * side.
+     *
+     * @param side          the side to look at
+     * @param throughChains true to follow the extensions on that side until a head is found
+     * @return the staff, or null if no head was found
+     */
+    private Staff getStaffFrom (HorizontalSide side,
+                                boolean throughChains)
+    {
+        for (SlurInter slur = this; slur != null; slur = slur.getExtension(side)) {
+            final HeadInter head = slur.getHead(side);
+
+            if (head != null) {
+                if (slur == this) {
+                    return head.getStaff();
+                }
+
+                final Part part = sig.getSystem().getPartById(head.getPart().getId());
+
+                final int index = head.getStaff().getIndexInPart();
+
+                return ((part == null) || (index >= part.getStaves().size())) ? null
+                        : part.getStaves().get(index);
+            }
+
+            if (!throughChains) {
+                break;
+            }
+        }
+
+        return null;
     }
 
     //---------//

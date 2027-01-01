@@ -604,7 +604,25 @@ public class Part
         List<SlurInter> precedingOrphans = precedingPart.getSlurs(SlurInter.isEndingOrphan);
         Collections.sort(precedingOrphans, SlurInter.verticalComparator);
 
-        return getCrossSlurLinks(beginners, precedingOrphans);
+        return getCrossSlurLinks(beginners, precedingOrphans, false);
+    }
+
+    //-------------------//
+    // getCrossSlurLinks //
+    //-------------------//
+    /**
+     * Retrieve possible links between the provided candidate slurs, looking only at the
+     * provided pieces, not through their chains of extensions.
+     *
+     * @param beginners        candidate slurs at the beginning of a part, top down
+     * @param precedingOrphans orphan slurs at the end of the preceding part, top down
+     * @return the map of links, perhaps empty. Map key is the beginner slur, map value is the
+     *         prevSlur
+     */
+    public static Map<SlurInter, SlurInter> getCrossSlurLinks (List<SlurInter> beginners,
+                                                               List<SlurInter> precedingOrphans)
+    {
+        return getCrossSlurLinks(beginners, precedingOrphans, false);
     }
 
     //-------------------//
@@ -615,11 +633,14 @@ public class Part
      *
      * @param beginners        candidate slurs at the beginning of a part, top down
      * @param precedingOrphans orphan slurs at the end of the preceding part, top down
+     * @param throughChains    true to find the part and staff of a piece through its chain of
+     *                         extensions
      * @return the map of links, perhaps empty. Map key is the beginner slur, map value is the
      *         prevSlur
      */
     public static Map<SlurInter, SlurInter> getCrossSlurLinks (List<SlurInter> beginners,
-                                                               List<SlurInter> precedingOrphans)
+                                                               List<SlurInter> precedingOrphans,
+                                                               boolean throughChains)
     {
         // Links: Slur -> prevSlur
         Map<SlurInter, SlurInter> links = new LinkedHashMap<>();
@@ -640,7 +661,7 @@ public class Part
                 // Check right side of previous slur
                 if ((prevSlur.getExtension(RIGHT) == null) && !links.containsValue(prevSlur)) {
                     // Check pitches compatibility
-                    if (slur.canExtend(prevSlur)) {
+                    if (slur.canExtend(prevSlur, throughChains)) {
                         links.put(slur, prevSlur);
 
                         continue SlurLoop;
