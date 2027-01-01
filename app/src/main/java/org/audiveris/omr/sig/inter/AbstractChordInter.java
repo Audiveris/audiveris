@@ -693,7 +693,9 @@ public abstract class AbstractChordInter
                     HeadInter leftNote = slur.getHead(HorizontalSide.LEFT);
                     HeadInter rightNote = slur.getHead(HorizontalSide.RIGHT);
 
-                    if (slur.isTie() && (leftNote == note) && (rightNote != null)) {
+                    // A chord tied to itself, by a wrong link, would push its time forever
+                    if (slur.isTie() && (leftNote == note) && (rightNote != null)
+                            && (rightNote.getChord() != this)) {
                         tied.add(rightNote.getChord());
                     }
                 }
