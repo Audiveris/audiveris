@@ -1337,33 +1337,75 @@ public class PartwiseBuilder
     // firstTempo //
     //------------//
     /**
-     * Report the tempo given in the very first measure of the score, by a metronome mark or else
-     * by a tempo word.
+     * Report the first tempo given in the first measure of the score, by a metronome mark or else
+     * by a tempo word at the same time.
      *
      * @return the number of quarters per minute, or null if not given
      */
     private Integer firstTempo ()
     {
-        final Page page = score.getFirstPage();
-        final SystemInfo system = page.getFirstSystem();
+        final SystemInfo system = score.getFirstPage().getFirstSystem();
         final SIGraph sig = system.getSig();
-        Integer fromWords = null;
+        Rational bestTime = null;
+        Integer best = null;
+        boolean bestIsMetronome = false;
 
         for (AbstractChordInter chord : system.getStacks().get(0).getStandardChords()) {
+            final Rational time = chord.getTimeOffset();
+
+            if (time == null) {
+                continue;
+            }
+
             for (Relation rel : sig.getRelations(chord, ChordSentenceRelation.class)) {
                 final SentenceInter other = (SentenceInter) sig.getOppositeInter(chord, rel);
+                final boolean isMetronome = other instanceof MetronomeInter;
+                final Integer tempo = isMetronome
+                        ? Integer.valueOf(((MetronomeInter) other).getQuartersPerMinute())
+                        : TempoWords.getTempo(other.getValue());
 
-                if (other instanceof MetronomeInter metro) {
-                    return metro.getQuartersPerMinute();
+                if (tempo == null) {
+                    continue;
                 }
 
-                if (fromWords == null) {
-                    fromWords = TempoWords.getTempo(other.getValue());
+                final int order = (bestTime == null) ? -1 : time.compareTo(bestTime);
+
+                if ((order < 0) || ((order == 0) && isMetronome && !bestIsMetronome)) {
+                    bestTime = time;
+                    best = tempo;
+                    bestIsMetronome = isMetronome;
                 }
             }
         }
 
-        return fromWords;
+        return best;
+    }
+
+    //--------------//
+    // hasMetronome //
+    //--------------//
+    /**
+     * Check whether a metronome mark is given at the time of the current chord.
+     *
+     * @return true if so
+     */
+    private boolean hasMetronome ()
+    {
+        final AbstractChordInter chord = current.note.getChord();
+        final Rational time = chord.getTimeOffset();
+        final SIGraph sig = chord.getSig();
+
+        for (AbstractChordInter ch : chord.getMeasure().getStack().getStandardChords()) {
+            if ((ch == chord) || ((time != null) && time.equals(ch.getTimeOffset()))) {
+                for (Relation rel : sig.getRelations(ch, ChordSentenceRelation.class)) {
+                    if (sig.getOppositeInter(ch, rel) instanceof MetronomeInter) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
     }
 
     //------------//
@@ -2067,10 +2109,13 @@ public class PartwiseBuilder
 
                 // Sound tempo based on a leading tempo word, or on "Tempo I"
                 if (sentence.getRole() == TextRole.Direction) {
-                    final Integer tempo = TempoWords.isFirstTempo(content) ? firstTempo()
-                            : (TempoWords.getTempo(content) != null) && givesTempo(sentence)
-                                    ? TempoWords.getTempo(content)
-                                    : null;
+                    Integer tempo = null;
+
+                    if (TempoWords.isFirstTempo(content)) {
+                        tempo = hasMetronome() ? null : firstTempo();
+                    } else if ((TempoWords.getTempo(content) != null) && givesTempo(sentence)) {
+                        tempo = TempoWords.getTempo(content);
+                    }
 
                     if (tempo != null) {
                         final Sound sound = factory.createSound();
