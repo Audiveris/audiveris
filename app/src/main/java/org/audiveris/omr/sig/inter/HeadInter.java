@@ -96,6 +96,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.function.Function;
 
 import javax.xml.bind.annotation.XmlAccessType;
 import javax.xml.bind.annotation.XmlAccessorType;
@@ -391,6 +392,32 @@ public class HeadInter
     public int getAlteration (Integer fifths,
                               boolean useTie)
     {
+        return getAlteration(fifths, useTie, slur -> null, head -> null);
+    }
+
+    //---------------//
+    // getAlteration //
+    //---------------//
+    /**
+     * Report the actual alteration of this note, as {@link #getAlteration(Integer)} does, also
+     * following a tie which comes from a preceding page.
+     * <p>
+     * A slur is not extended across sheets, hence the caller provides the link to the slur which
+     * precedes it on the previous page.
+     *
+     * @param fifths        fifths value for current key signature
+     * @param useTie        true to use tie for check
+     * @param precedingPage reports the slur of the preceding page linked to a slur, or null
+     * @param resolved      reports the alteration already found for a tie starting head, or null.
+     *                      It was found with the key signature in effect at that head, which may
+     *                      differ from the current one.
+     * @return the actual alteration
+     */
+    public int getAlteration (Integer fifths,
+                              boolean useTie,
+                              Function<SlurInter, SlurInter> precedingPage,
+                              Function<HeadInter, Integer> resolved)
+    {
         // Look for local/measure accidental
         AlterInter accidental = getMeasureAccidental();
 
@@ -404,27 +431,28 @@ public class HeadInter
                 SlurInter slur = (SlurInter) sig.getOppositeInter(this, rel);
 
                 if (slur.isTie() && (slur.getHead(HorizontalSide.RIGHT) == this)) {
-                    // Is the starting head in same system?
-                    HeadInter startHead = slur.getHead(HorizontalSide.LEFT);
+                    // Walk back the slur chain, perhaps into previous systems and pages,
+                    // until the piece which holds the starting head
+                    SlurInter piece = slur;
 
-                    if (startHead != null) {
-                        // Use start head alter
-                        return startHead.getAlteration(fifths);
-                    }
-
-                    // Use slur extension to look into previous system
-                    SlurInter prevSlur = slur.getExtension(HorizontalSide.LEFT);
-
-                    if (prevSlur != null) {
-                        startHead = prevSlur.getHead(HorizontalSide.LEFT);
+                    while (piece != null) {
+                        final HeadInter startHead = piece.getHead(HorizontalSide.LEFT);
 
                         if (startHead != null) {
                             // Use start head alter
-                            return startHead.getAlteration(fifths);
-                        }
-                    }
+                            final Integer known = resolved.apply(startHead);
 
-                    // TODO: Here we should look in previous sheet/page...
+                            return (known != null) ? known
+                                    : startHead.getAlteration(
+                                            fifths,
+                                            true,
+                                            precedingPage,
+                                            resolved);
+                        }
+
+                        final SlurInter prevSlur = piece.getExtension(HorizontalSide.LEFT);
+                        piece = (prevSlur != null) ? prevSlur : precedingPage.apply(piece);
+                    }
                 }
             }
         }
