@@ -1340,7 +1340,7 @@ public class PartwiseBuilder
      * Check whether the provided sentence gives the tempo at its time in the system.
      * <p>
      * It is the first tempo mark in words in the current part, unless a part above has a tempo mark
-     * in this measure, or any part has a metronome mark at the same time.
+     * in words in this measure, or any part has a metronome mark at the same time.
      *
      * @param sentence the provided sentence, linked to the current note
      * @return true if so
@@ -1360,7 +1360,9 @@ public class PartwiseBuilder
                 for (Relation rel : sig.getRelations(ch, ChordSentenceRelation.class)) {
                     final SentenceInter other = (SentenceInter) sig.getOppositeInter(ch, rel);
 
-                    if (other instanceof MetronomeInter) {
+                    // A metronome mark counts only at the same time, even in a part above
+                    if ((other instanceof MetronomeInter)
+                            && ((ch == chord) || ((time != null) && time.equals(ch.getTimeOffset())))) {
                         return false;
                     }
 
