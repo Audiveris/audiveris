@@ -25,6 +25,15 @@ public class TempoWordsTest
     }
 
     @Test
+    public void testLaterWord ()
+    {
+        assertEquals(Integer.valueOf(172), TempoWords.getTempo("Leggiero e Vivace."));
+        assertEquals(Integer.valueOf(144), TempoWords.getTempo("Molto allegro"));
+        assertEquals(Integer.valueOf(144), TempoWords.getTempo("Allegro ed agitato"));
+        assertNull(TempoWords.getTempo("dolce e legato"));
+    }
+
+    @Test
     public void testFirstTempo ()
     {
         assertTrue(TempoWords.isFirstTempo("Tempo I."));

@@ -1333,16 +1333,16 @@ public class PartwiseBuilder
         }
     }
 
-    //------------//
-    // firstTempo //
-    //------------//
+    //-------------//
+    // openingMark //
+    //-------------//
     /**
      * Report the first tempo given in the first measure of the score, by a metronome mark or else
-     * by a tempo word at the same time.
+     * by a tempo word at the same time, together with its time in the measure.
      *
-     * @return the number of quarters per minute, or null if not given
+     * @return the time and the number of quarters per minute, or null if not given
      */
-    private Integer firstTempo ()
+    private Map.Entry<Rational, Integer> openingMark ()
     {
         final SystemInfo system = score.getFirstPage().getFirstSystem();
         final SIGraph sig = system.getSig();
@@ -1380,7 +1380,29 @@ public class PartwiseBuilder
             }
         }
 
-        return best;
+        return (best != null) ? Map.entry(bestTime, best) : null;
+    }
+
+    //------------//
+    // firstTempo //
+    //------------//
+    /** Report the tempo of the opening mark, or null. */
+    private Integer firstTempo ()
+    {
+        final Map.Entry<Rational, Integer> mark = openingMark();
+
+        return (mark != null) ? mark.getValue() : null;
+    }
+
+    //----------------//
+    // firstTempoTime //
+    //----------------//
+    /** Report the time of the opening mark in the first measure, or null. */
+    private Rational firstTempoTime ()
+    {
+        final Map.Entry<Rational, Integer> mark = openingMark();
+
+        return (mark != null) ? mark.getKey() : null;
     }
 
     //--------------//
@@ -1459,6 +1481,50 @@ public class PartwiseBuilder
         }
 
         return first == sentence;
+    }
+
+    //----------------------//
+    // insertAtMeasureStart //
+    //----------------------//
+    /**
+     * Insert a sound element at the start of the current measure, after its print and attributes.
+     *
+     * @param sound the element to insert
+     */
+    private void insertAtMeasureStart (Sound sound)
+    {
+        final List<Object> items = current.pmMeasure.getNoteOrBackupOrForward();
+        int index = 0;
+
+        while ((index < items.size())
+                && ((items.get(index) instanceof Print) || (items.get(index) instanceof Attributes))) {
+            index++;
+        }
+
+        items.add(index, sound);
+    }
+
+    //---------------//
+    // isOpeningMark //
+    //---------------//
+    /**
+     * Check whether the current chord, which gets a tempo from words, belongs to the very first
+     * measure of the score, with no tempo mark earlier in this measure.
+     * <p>
+     * Such a mark gives the tempo from the start of the score, even when the words are printed
+     * over a later note. A mark at the start of the measure needs no such care.
+     *
+     * @return true if so
+     */
+    private boolean isOpeningMark ()
+    {
+        final AbstractChordInter chord = current.note.getChord();
+        final MeasureStack stack = chord.getMeasure().getStack();
+
+        return (stack == score.getFirstPage().getFirstSystem().getStacks().get(0))
+                && (chord.getTimeOffset() != null)
+                && (chord.getTimeOffset().compareTo(Rational.ZERO) > 0)
+                && chord.getTimeOffset().equals(firstTempoTime());
     }
 
     //---------------//
@@ -2122,7 +2188,12 @@ public class PartwiseBuilder
                     if (tempo != null) {
                         final Sound sound = factory.createSound();
                         sound.setTempo(new BigDecimal(tempo));
-                        direction.setSound(sound);
+
+                        if (isOpeningMark()) {
+                            insertAtMeasureStart(sound);
+                        } else {
+                            direction.setSound(sound);
+                        }
                     }
                 }
 

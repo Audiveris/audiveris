@@ -81,12 +81,23 @@ public abstract class TempoWords
     //----------//
     /**
      * Report the usual tempo of a text that starts with a tempo word, such as "Allegro con brio".
+     * <p>
+     * The tempo word may also follow "molto", or another word and "e", as in "Leggiero e Vivace".
      *
      * @param text the provided text
-     * @return the number of quarters per minute, or null if there is no leading tempo word
+     * @return the number of quarters per minute, or null if there is no such tempo word
      */
     public static Integer getTempo (String text)
     {
-        return TEMPOS.get(text.toLowerCase(Locale.ROOT).split("\\P{L}", 2)[0]);
+        final String[] words = text.strip().toLowerCase(Locale.ROOT).split("\\P{L}+");
+        int index = 0;
+
+        if ((words.length > 1) && words[0].equals("molto")) {
+            index = 1;
+        } else if ((words.length > 2) && (words[1].equals("e") || words[1].equals("ed"))) {
+            index = TEMPOS.containsKey(words[0]) ? 0 : 2;
+        }
+
+        return (words.length > 0) ? TEMPOS.get(words[index]) : null;
     }
 }
