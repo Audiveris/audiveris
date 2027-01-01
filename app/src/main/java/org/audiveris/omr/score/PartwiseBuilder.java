@@ -1362,7 +1362,9 @@ public class PartwiseBuilder
                 final boolean isMetronome = other instanceof MetronomeInter;
                 final Integer tempo = isMetronome
                         ? Integer.valueOf(((MetronomeInter) other).getQuartersPerMinute())
-                        : TempoWords.getTempo(other.getValue());
+                        : (other.getRole() == TextRole.Direction)
+                                ? TempoWords.getTempo(other.getValue())
+                                : null;
 
                 if (tempo == null) {
                     continue;
