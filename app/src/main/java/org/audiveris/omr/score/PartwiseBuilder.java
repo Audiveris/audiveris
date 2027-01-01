@@ -359,11 +359,11 @@ public class PartwiseBuilder
     /** Number taken by the first half, waiting for the second half on the next page. */
     private final Map<SlurInter, Integer> crossPageNumbers = new HashMap<>();
 
-    /** Staves currently exported with a reduced size. */
-    private final Set<String> reducedStaves = new HashSet<>();
-
     /** Map of Tuplet numbers, reset for every Measure. */
     private final Map<TupletInter, Integer> tupletNumbers = new HashMap<>();
+
+    /** Staves currently exported with a reduced size. */
+    private final Set<String> reducedStaves = new HashSet<>();
 
     /** Map of numbers for the complete wedges. */
     private final Map<WedgeInter, Integer> wedgeNumbers = new HashMap<>();
@@ -3718,108 +3718,6 @@ public class PartwiseBuilder
         }
     }
 
-    //-------------------//
-    // processStaffSizes //
-    //-------------------//
-    /**
-     * Export the size of the small staves of the current part.
-     * <p>
-     * The size is measured over the whole page, so that it does not vary from system to system.
-     *
-     * @param staffDetails the details already created for the whole part
-     */
-    private void processStaffSizes (StaffDetails staffDetails)
-    {
-        final Integer smallInterline = current.scale.getSmallInterline();
-        final List<Staff> staves = current.measure.getPart().getStaves();
-
-        for (int i = 0; i < staves.size(); i++) {
-            final List<Staff> pageStaves = new ArrayList<>();
-
-            for (SystemInfo system : current.page.getSystems()) {
-                final Part part = system.getPartById(current.logicalPart.getId());
-
-                // A part which appears only later on the page starts here as a dummy part
-                if ((part != null) && !part.isDummy() && (i < part.getStaves().size())) {
-                    pageStaves.add(part.getStaves().get(i));
-                }
-            }
-
-            if (pageStaves.isEmpty()) {
-                continue;
-            }
-
-            BigDecimal percent = null;
-
-            if (smallInterline != null) {
-                // The small interline may be taken as main one, when most staves are small
-                percent = staffSizeOf(
-                        pageStaves,
-                        Math.max(current.scale.getInterline(), smallInterline));
-            }
-
-            final String key = current.logicalPart.getId() + "/" + i;
-
-            if (percent != null) {
-                reducedStaves.add(key);
-            } else if (reducedStaves.remove(key)) {
-                percent = BigDecimal.valueOf(100); // Back to the normal size
-            } else {
-                continue;
-            }
-
-            final StaffSize staffSize = factory.createStaffSize();
-            staffSize.setValue(percent);
-
-            if (staves.size() == 1) {
-                staffDetails.setStaffSize(staffSize);
-            } else {
-                final StaffDetails details = factory.createStaffDetails();
-                details.setNumber(BigInteger.valueOf(i + 1));
-                details.setStaffSize(staffSize);
-                getAttributes().getStaffDetails().add(details);
-            }
-        }
-    }
-
-    //-------------//
-    // staffSizeOf //
-    //-------------//
-    /**
-     * Report the size of the provided staves, as a percentage of the normal interline, if they are
-     * smaller than normal.
-     * <p>
-     * The interline is measured, because the small flag of a staff cannot be trusted when the small
-     * interline has been taken as the main interline of the sheet.
-     *
-     * @param staves    the staves to measure
-     * @param interline the normal interline of the sheet
-     * @return the rounded percentage, or null if the staves are not small
-     */
-    static BigDecimal staffSizeOf (List<Staff> staves,
-                                   int interline)
-    {
-        double sum = 0;
-        int count = 0;
-
-        for (Staff staff : staves) {
-            final double mean = staff.getMeanInterline();
-
-            if (mean > 0) { // Not available for a one-line staff
-                sum += mean;
-                count++;
-            }
-        }
-
-        if (count == 0) {
-            return null;
-        }
-
-        final long percent = Math.round((100 * sum) / (count * interline));
-
-        return (percent < MAX_SMALL_STAFF_SIZE) ? BigDecimal.valueOf(percent) : null;
-    }
-
     //-------------//
     // processStub //
     //-------------//
@@ -3998,6 +3896,108 @@ public class PartwiseBuilder
         }
 
         getAttributes().getTranspose().add(transpose);
+    }
+
+    //-------------------//
+    // processStaffSizes //
+    //-------------------//
+    /**
+     * Export the size of the small staves of the current part.
+     * <p>
+     * The size is measured over the whole page, so that it does not vary from system to system.
+     *
+     * @param staffDetails the details already created for the whole part
+     */
+    private void processStaffSizes (StaffDetails staffDetails)
+    {
+        final Integer smallInterline = current.scale.getSmallInterline();
+        final List<Staff> staves = current.measure.getPart().getStaves();
+
+        for (int i = 0; i < staves.size(); i++) {
+            final List<Staff> pageStaves = new ArrayList<>();
+
+            for (SystemInfo system : current.page.getSystems()) {
+                final Part part = system.getPartById(current.logicalPart.getId());
+
+                // A part which appears only later on the page starts here as a dummy part
+                if ((part != null) && !part.isDummy() && (i < part.getStaves().size())) {
+                    pageStaves.add(part.getStaves().get(i));
+                }
+            }
+
+            if (pageStaves.isEmpty()) {
+                continue;
+            }
+
+            BigDecimal percent = null;
+
+            if (smallInterline != null) {
+                // The small interline may be taken as main one, when most staves are small
+                percent = staffSizeOf(
+                        pageStaves,
+                        Math.max(current.scale.getInterline(), smallInterline));
+            }
+
+            final String key = current.logicalPart.getId() + "/" + i;
+
+            if (percent != null) {
+                reducedStaves.add(key);
+            } else if (reducedStaves.remove(key)) {
+                percent = BigDecimal.valueOf(100); // Back to the normal size
+            } else {
+                continue;
+            }
+
+            final StaffSize staffSize = factory.createStaffSize();
+            staffSize.setValue(percent);
+
+            if (staves.size() == 1) {
+                staffDetails.setStaffSize(staffSize);
+            } else {
+                final StaffDetails details = factory.createStaffDetails();
+                details.setNumber(BigInteger.valueOf(i + 1));
+                details.setStaffSize(staffSize);
+                getAttributes().getStaffDetails().add(details);
+            }
+        }
+    }
+
+    //-------------//
+    // staffSizeOf //
+    //-------------//
+    /**
+     * Report the size of the provided staves, as a percentage of the normal interline, if they are
+     * smaller than normal.
+     * <p>
+     * The interline is measured, because the small flag of a staff cannot be trusted when the small
+     * interline has been taken as the main interline of the sheet.
+     *
+     * @param staves    the staves to measure
+     * @param interline the normal interline of the sheet
+     * @return the rounded percentage, or null if the staves are not small
+     */
+    static BigDecimal staffSizeOf (List<Staff> staves,
+                                   int interline)
+    {
+        double sum = 0;
+        int count = 0;
+
+        for (Staff staff : staves) {
+            final double mean = staff.getMeanInterline();
+
+            if (mean > 0) { // Not available for a one-line staff
+                sum += mean;
+                count++;
+            }
+        }
+
+        if (count == 0) {
+            return null;
+        }
+
+        final long percent = Math.round((100 * sum) / (count * interline));
+
+        return (percent < MAX_SMALL_STAFF_SIZE) ? BigDecimal.valueOf(percent) : null;
     }
 
     //---------------//
