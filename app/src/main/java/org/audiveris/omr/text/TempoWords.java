@@ -1,0 +1,72 @@
+//------------------------------------------------------------------------------------------------//
+//                                                                                                //
+//                                        T e m p o W o r d s                                         //
+//                                                                                                //
+//------------------------------------------------------------------------------------------------//
+// <editor-fold defaultstate="collapsed" desc="hdr">
+//
+//  Copyright © Audiveris 2026. All rights reserved.
+//
+//  This program is free software: you can redistribute it and/or modify it under the terms of the
+//  GNU Affero General Public License as published by the Free Software Foundation, either version
+//  3 of the License, or (at your option) any later version.
+//
+//  This program is distributed in the hope that it will be useful, but WITHOUT ANY WARRANTY;
+//  without even the implied warranty of MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.
+//  See the GNU Affero General Public License for more details.
+//
+//  You should have received a copy of the GNU Affero General Public License along with this
+//  program.  If not, see <http://www.gnu.org/licenses/>.
+//------------------------------------------------------------------------------------------------//
+// </editor-fold>
+package org.audiveris.omr.text;
+
+import java.util.Locale;
+import java.util.Map;
+
+/**
+ * Class <code>TempoWords</code> gathers the usual tempo words, with their playback tempo.
+ */
+public abstract class TempoWords
+{
+    //~ Static fields/initializers -----------------------------------------------------------------
+
+    /** Number of quarters per minute for each tempo word, as in MuseScore palette. */
+    private static final Map<String, Integer> TEMPOS = Map.ofEntries(
+            Map.entry("grave", 35),
+            Map.entry("largo", 50),
+            Map.entry("lento", 52),
+            Map.entry("larghetto", 63),
+            Map.entry("adagio", 71),
+            Map.entry("andante", 92),
+            Map.entry("andantino", 94),
+            Map.entry("moderato", 114),
+            Map.entry("allegretto", 116),
+            Map.entry("allegro", 144),
+            Map.entry("vivace", 172),
+            Map.entry("presto", 187),
+            Map.entry("prestissimo", 200));
+
+    //~ Constructors -------------------------------------------------------------------------------
+
+    /** Not meant to be instantiated. */
+    private TempoWords ()
+    {
+    }
+
+    //~ Static Methods -----------------------------------------------------------------------------
+
+    //----------//
+    // getTempo //
+    //----------//
+    /**
+     * Report the usual tempo of a text that starts with a tempo word, such as "Allegro con brio".
+     *
+     * @param text the provided text
+     * @return the number of quarters per minute, or null if there is no leading tempo word
+     */
+    public static Integer getTempo (String text)
+    {
+        return TEMPOS.get(text.toLowerCase(Locale.ROOT).split("\\P{L}", 2)[0]);
+    }
+}

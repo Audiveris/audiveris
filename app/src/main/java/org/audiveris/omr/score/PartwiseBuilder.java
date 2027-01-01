@@ -105,6 +105,7 @@ import org.audiveris.omr.sig.relation.OctaveShiftChordRelation;
 import org.audiveris.omr.sig.relation.Relation;
 import org.audiveris.omr.sig.relation.SlurHeadRelation;
 import org.audiveris.omr.text.FontInfo;
+import org.audiveris.omr.text.TempoWords;
 import org.audiveris.omr.text.TextRole;
 import static org.audiveris.omr.text.TextRole.*;
 import org.audiveris.omr.ui.symbol.TextFont;
@@ -1332,6 +1333,48 @@ public class PartwiseBuilder
         }
     }
 
+    //------------//
+    // givesTempo //
+    //------------//
+    /**
+     * Check whether the provided sentence gives the tempo at its time in the system.
+     * <p>
+     * It is the first tempo mark in words in the current part, unless a part above has a tempo mark
+     * in this measure, or any part has a metronome mark at the same time.
+     *
+     * @param sentence the provided sentence, linked to the current note
+     * @return true if so
+     */
+    private boolean givesTempo (SentenceInter sentence)
+    {
+        final AbstractChordInter chord = current.note.getChord();
+        final Rational time = chord.getTimeOffset();
+        final SIGraph sig = sentence.getSig();
+        SentenceInter first = null;
+        boolean above = true; // Chords are provided part after part, top down
+
+        for (AbstractChordInter ch : chord.getMeasure().getStack().getStandardChords()) {
+            above &= ch.getMeasure() != chord.getMeasure();
+
+            if (above || (ch == chord) || ((time != null) && time.equals(ch.getTimeOffset()))) {
+                for (Relation rel : sig.getRelations(ch, ChordSentenceRelation.class)) {
+                    final SentenceInter other = (SentenceInter) sig.getOppositeInter(ch, rel);
+
+                    if (other instanceof MetronomeInter) {
+                        return false;
+                    }
+
+                    if ((first == null) && (other.getRole() == TextRole.Direction)
+                            && (TempoWords.getTempo(other.getValue()) != null)) {
+                        first = other;
+                    }
+                }
+            }
+        }
+
+        return first == sentence;
+    }
+
     //---------------//
     // insertStaffId //
     //---------------//
@@ -1979,6 +2022,14 @@ public class PartwiseBuilder
                 setFontInfo(pmWords, sentence);
 
                 directionType.getWordsOrSymbol().add(pmWords);
+
+                // Sound tempo based on a leading tempo word
+                if ((sentence.getRole() == TextRole.Direction)
+                        && (TempoWords.getTempo(content) != null) && givesTempo(sentence)) {
+                    final Sound sound = factory.createSound();
+                    sound.setTempo(new BigDecimal(TempoWords.getTempo(content)));
+                    direction.setSound(sound);
+                }
 
                 if (dashedLine != null) {
                     dashedLine.placement = direction.getPlacement();
