@@ -91,6 +91,7 @@
         <direction-type>
           <words default-y="30" relative-x="-138" font-family="serif" font-size="12" font-weight="bold">Allegro</words>
         </direction-type>
+        <sound tempo="144"></sound>
       </direction>
       <note default-x="224">
         <rest measure="yes">
@@ -216,6 +217,7 @@
         <direction-type>
           <words default-y="25" relative-x="-161" font-family="serif" font-size="12" font-weight="bold">Andante</words>
         </direction-type>
+        <sound tempo="92"></sound>
       </direction>
       <note default-x="188">
         <rest measure="yes">
