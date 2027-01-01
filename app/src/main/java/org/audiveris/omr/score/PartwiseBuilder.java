@@ -104,6 +104,7 @@ import org.audiveris.omr.sig.relation.MarkerBarRelation;
 import org.audiveris.omr.sig.relation.OctaveShiftChordRelation;
 import org.audiveris.omr.sig.relation.Relation;
 import org.audiveris.omr.sig.relation.SlurHeadRelation;
+import org.audiveris.omr.text.DynamicsWord;
 import org.audiveris.omr.text.FontInfo;
 import org.audiveris.omr.text.TextRole;
 import static org.audiveris.omr.text.TextRole.*;
@@ -1890,6 +1891,12 @@ public class PartwiseBuilder
 
             String content = sentence.getValue();
             DashedLine dashedLine = null;
+
+            // Syllables, as in "cre - scen - do", are written as one word with dashes
+            final String joined = DynamicsWord.joinSyllables(content);
+            if (joined != null) {
+                content = joined;
+            }
 
             final Matcher dashes = TRAILING_DASHES.matcher(content);
             if (!(sentence instanceof MetronomeInter) && dashes.matches()) {

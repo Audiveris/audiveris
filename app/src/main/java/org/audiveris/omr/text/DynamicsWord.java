@@ -21,8 +21,10 @@
 // </editor-fold>
 package org.audiveris.omr.text;
 
+import java.util.Arrays;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -43,6 +45,10 @@ public enum DynamicsWord
 
     /** A dynamics sign, as read by OCR. */
     private static final Pattern SIGN = Pattern.compile("m?[fp]+|[sr]f+z?");
+
+    /** Letters in several pieces, with the punctuation that ends them, then perhaps dashes. */
+    private static final Pattern SYLLABLES = Pattern.compile(
+            "\\p{L}+(?:[^\\p{L}\\p{N}]+\\p{L}+)+([^\\p{L}\\p{N}]*?)[-_\u2013\u2014\\s]*");
 
     /** Words often found right before or after a dynamics word. */
     private static final Pattern MODIFIERS = Pattern.compile(
@@ -184,6 +190,45 @@ public enum DynamicsWord
         return SIGN.matcher(lettersOf(value)).matches();
     }
 
+    //---------------//
+    // joinSyllables //
+    //---------------//
+    /**
+     * Join the syllables of the dynamics word, if any, contained in the provided text.
+     * <p>
+     * The dashes between the syllables are replaced by one after the word, unless other words
+     * follow it.
+     *
+     * @param text any text, such as "poco cre - scen - do"
+     * @return the same text with the word in one piece, such as "poco crescendo -", or null if
+     *         there are no such syllables
+     */
+    public static String joinSyllables (String text)
+    {
+        final String[] items = text.trim().split("\\s+");
+
+        for (int first = 0; first < items.length; first++) {
+            for (int last = items.length - 1; last >= first; last--) {
+                final String run = String.join(" ", Arrays.copyOfRange(items, first, last + 1));
+                final Matcher matcher = SYLLABLES.matcher(run);
+
+                if (matcher.matches() && (of(run) != null)) {
+                    final String word = normalize(run);
+                    final String start = Character.isUpperCase(run.charAt(0))
+                            ? word.substring(0, 1).toUpperCase(Locale.ROOT) + word.substring(1)
+                            : word;
+                    items[first] = start + matcher.group(1)
+                            + ((last == (items.length - 1)) ? " -" : "");
+                    Arrays.fill(items, first + 1, last + 1, "");
+
+                    return String.join(" ", items).replaceAll(" +", " ").trim();
+                }
+            }
+        }
+
+        return null;
+    }
+
     //-----------//
     // lettersOf //
     //-----------//
@@ -198,6 +243,15 @@ public enum DynamicsWord
         return text.replaceAll("[^\\p{L}]", "").toLowerCase(Locale.ROOT);
     }
 
+    //-----------//
+    // normalize //
+    //-----------//
+    private static String normalize (String text)
+    {
+        // OCR often reads the "scen" syllable as "seen", and an "i" as an "l"
+        return lettersOf(text).replace("seen", "scen").replace('l', 'i');
+    }
+
     //----//
     // of //
     //----//
@@ -209,8 +263,7 @@ public enum DynamicsWord
      */
     public static DynamicsWord of (String text)
     {
-        // OCR often reads the "scen" syllable as "seen", and an "i" as an "l"
-        final String letters = lettersOf(text).replace("seen", "scen").replace('l', 'i');
+        final String letters = normalize(text);
 
         for (DynamicsWord word : values()) {
             if (word.pattern.matcher(letters).matches()) {

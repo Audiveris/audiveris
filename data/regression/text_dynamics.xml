@@ -295,7 +295,12 @@
     <measure number="5" width="142">
       <direction placement="below">
         <direction-type>
-          <words default-y="-82" relative-x="0" font-family="serif" font-style="italic" font-size="12">di - mi- nu- en- do</words>
+          <words default-y="-82" relative-x="0" font-family="serif" font-style="italic" font-size="12">diminuendo</words>
+        </direction-type>
+      </direction>
+      <direction placement="below">
+        <direction-type>
+          <dashes type="start" number="1"></dashes>
         </direction-type>
       </direction>
       <note default-x="13">
@@ -394,6 +399,11 @@
         <type>quarter</type>
         <stem default-y="-49">down</stem>
       </note>
+      <direction placement="below">
+        <direction-type>
+          <dashes type="stop" number="1"></dashes>
+        </direction-type>
+      </direction>
       <note default-x="45">
         <pitch>
           <step>B</step>
@@ -815,7 +825,12 @@
     <measure number="5" width="142">
       <direction placement="below">
         <direction-type>
-          <words default-y="-81" relative-x="0" font-family="serif" font-style="italic" font-size="10">cre - scen - do</words>
+          <words default-y="-81" relative-x="0" font-family="serif" font-style="italic" font-size="10">crescendo</words>
+        </direction-type>
+      </direction>
+      <direction placement="below">
+        <direction-type>
+          <dashes type="start" number="1"></dashes>
         </direction-type>
       </direction>
       <note default-x="13">
@@ -914,6 +929,11 @@
         <type>quarter</type>
         <stem default-y="-40">down</stem>
       </note>
+      <direction placement="below">
+        <direction-type>
+          <dashes type="stop" number="1"></dashes>
+        </direction-type>
+      </direction>
       <note default-x="45">
         <pitch>
           <step>F</step>
