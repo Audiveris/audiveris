@@ -1420,7 +1420,11 @@ public class PartwiseBuilder
         }
 
         final TempoMark opening = openingMark();
-        Integer base = (opening != null) ? opening.tempo : null;
+        // Words at the opening apply from the start, a metronome mark from its own time
+        final boolean fromStart = (opening != null)
+                && (!(opening.sentence instanceof MetronomeInter)
+                        || (opening.time.compareTo(Rational.ZERO) == 0));
+        Integer base = fromStart ? opening.tempo : null;
         Integer inForce = base;
 
         for (Page page : score.getPages()) {
@@ -1452,6 +1456,8 @@ public class PartwiseBuilder
 
                     marks.sort((a, b) -> a.getKey().compareTo(b.getKey()));
 
+                    Rational changeTime = null; // Several parts may repeat a change
+
                     for (Map.Entry<Rational, String> mark : marks) {
                         final String value = mark.getValue();
                         final Integer tempo = metronomes.containsKey(mark.getKey())
@@ -1464,21 +1470,23 @@ public class PartwiseBuilder
                         if (tempo != null) {
                             base = tempo;
                             inForce = tempo;
-                        } else if ((change != null) && (base != null)) {
-                            inForce = (int) Math.round(base * change);
+                        } else if ((change != null) && (inForce != null)) {
+                            if (!mark.getKey().equals(changeTime)) {
+                                inForce = (int) Math.round(inForce * change);
+                                changeTime = mark.getKey();
+                            }
                         } else if (TempoWords.isATempo(value)) {
                             inForce = base;
                         }
                     }
 
                     if (stack == target) {
-                        if (base == null) {
-                            return null;
+                        if (ratio != null) {
+                            return (inForce != null) ? (int) Math.round(inForce * ratio) : null;
                         }
 
-                        final int result = (ratio != null) ? (int) Math.round(base * ratio) : base;
-
-                        return (result != inForce) ? result : null;
+                        // "a tempo" matters only if the tempo in force differs
+                        return ((base != null) && !base.equals(inForce)) ? base : null;
                     }
                 }
             }
