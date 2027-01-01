@@ -105,6 +105,7 @@ import org.audiveris.omr.sig.relation.OctaveShiftChordRelation;
 import org.audiveris.omr.sig.relation.Relation;
 import org.audiveris.omr.sig.relation.SlurHeadRelation;
 import org.audiveris.omr.text.FontInfo;
+import org.audiveris.omr.text.TempoWords;
 import org.audiveris.omr.text.TextRole;
 import static org.audiveris.omr.text.TextRole.*;
 import org.audiveris.omr.ui.symbol.TextFont;
@@ -1332,6 +1333,200 @@ public class PartwiseBuilder
         }
     }
 
+    //-------------//
+    // openingMark //
+    //-------------//
+    /**
+     * Report the first tempo given in the first measure of the score, by a metronome mark or else
+     * by a tempo word at the same time, together with its time in the measure.
+     *
+     * @return the time and the number of quarters per minute, or null if not given
+     */
+    private Map.Entry<Rational, Integer> openingMark ()
+    {
+        final SystemInfo system = score.getFirstPage().getFirstSystem();
+        final SIGraph sig = system.getSig();
+        Rational bestTime = null;
+        Integer best = null;
+        boolean bestIsMetronome = false;
+
+        for (AbstractChordInter chord : system.getStacks().get(0).getStandardChords()) {
+            final Rational time = chord.getTimeOffset();
+
+            if (time == null) {
+                continue;
+            }
+
+            for (Relation rel : sig.getRelations(chord, ChordSentenceRelation.class)) {
+                final SentenceInter other = (SentenceInter) sig.getOppositeInter(chord, rel);
+                final boolean isMetronome = other instanceof MetronomeInter;
+                final Integer tempo = isMetronome
+                        ? Integer.valueOf(((MetronomeInter) other).getQuartersPerMinute())
+                        : (other.getRole() == TextRole.Direction)
+                                ? TempoWords.getTempo(other.getValue())
+                                : null;
+
+                if (tempo == null) {
+                    continue;
+                }
+
+                final int order = (bestTime == null) ? -1 : time.compareTo(bestTime);
+
+                if ((order < 0) || ((order == 0) && isMetronome && !bestIsMetronome)) {
+                    bestTime = time;
+                    best = tempo;
+                    bestIsMetronome = isMetronome;
+                }
+            }
+        }
+
+        return (best != null) ? Map.entry(bestTime, best) : null;
+    }
+
+    //------------//
+    // firstTempo //
+    //------------//
+    /** Report the tempo of the opening mark, or null. */
+    private Integer firstTempo ()
+    {
+        final Map.Entry<Rational, Integer> mark = openingMark();
+
+        return (mark != null) ? mark.getValue() : null;
+    }
+
+    //----------------//
+    // firstTempoTime //
+    //----------------//
+    /** Report the time of the opening mark in the first measure, or null. */
+    private Rational firstTempoTime ()
+    {
+        final Map.Entry<Rational, Integer> mark = openingMark();
+
+        return (mark != null) ? mark.getKey() : null;
+    }
+
+    //--------------//
+    // hasMetronome //
+    //--------------//
+    /**
+     * Check whether a metronome mark is given at the time of the current chord.
+     *
+     * @return true if so
+     */
+    private boolean hasMetronome ()
+    {
+        final AbstractChordInter chord = current.note.getChord();
+        final Rational time = chord.getTimeOffset();
+        final SIGraph sig = chord.getSig();
+
+        for (AbstractChordInter ch : chord.getMeasure().getStack().getStandardChords()) {
+            if ((ch == chord) || ((time != null) && time.equals(ch.getTimeOffset()))) {
+                for (Relation rel : sig.getRelations(ch, ChordSentenceRelation.class)) {
+                    if (sig.getOppositeInter(ch, rel) instanceof MetronomeInter) {
+                        return true;
+                    }
+                }
+            }
+        }
+
+        return false;
+    }
+
+    //------------//
+    // givesTempo //
+    //------------//
+    /**
+     * Check whether the provided sentence gives the tempo at its time in the system.
+     * <p>
+     * It is the first tempo mark in words at this time, from the top part down, unless some part
+     * has a metronome mark at this time. A mark that only repeats, at another time of the measure,
+     * the tempo of a part above gives none.
+     * <p>
+     * @param sentence the provided sentence, linked to the current note
+     * @return true if so
+     */
+    private boolean givesTempo (SentenceInter sentence)
+    {
+        final AbstractChordInter chord = current.note.getChord();
+        final Rational time = chord.getTimeOffset();
+        final SIGraph sig = sentence.getSig();
+        final Integer tempo = TempoWords.getTempo(sentence.getValue());
+        SentenceInter first = null;
+        boolean above = true; // Chords are provided part after part, top down
+
+        for (AbstractChordInter ch : chord.getMeasure().getStack().getStandardChords()) {
+            above &= ch.getMeasure() != chord.getMeasure();
+            final boolean sameTime = (ch == chord)
+                    || ((time != null) && time.equals(ch.getTimeOffset()));
+
+            for (Relation rel : sig.getRelations(ch, ChordSentenceRelation.class)) {
+                final SentenceInter other = (SentenceInter) sig.getOppositeInter(ch, rel);
+
+                if (other instanceof MetronomeInter) {
+                    if (sameTime) {
+                        return false;
+                    }
+                } else if (other.getRole() == TextRole.Direction) {
+                    final Integer otherTempo = TempoWords.getTempo(other.getValue());
+
+                    if (sameTime) {
+                        if ((first == null) && (otherTempo != null)) {
+                            first = other;
+                        }
+                    } else if (above && tempo.equals(otherTempo)) {
+                        return false;
+                    }
+                }
+            }
+        }
+
+        return first == sentence;
+    }
+
+    //----------------------//
+    // insertAtMeasureStart //
+    //----------------------//
+    /**
+     * Insert a sound element at the start of the current measure, after its print and attributes.
+     *
+     * @param sound the element to insert
+     */
+    private void insertAtMeasureStart (Sound sound)
+    {
+        final List<Object> items = current.pmMeasure.getNoteOrBackupOrForward();
+        int index = 0;
+
+        while ((index < items.size())
+                && ((items.get(index) instanceof Print) || (items.get(index) instanceof Attributes))) {
+            index++;
+        }
+
+        items.add(index, sound);
+    }
+
+    //---------------//
+    // isOpeningMark //
+    //---------------//
+    /**
+     * Check whether the current chord, which gets a tempo from words, belongs to the very first
+     * measure of the score, with no tempo mark earlier in this measure.
+     * <p>
+     * Such a mark gives the tempo from the start of the score, even when the words are printed
+     * over a later note. A mark at the start of the measure needs no such care.
+     *
+     * @return true if so
+     */
+    private boolean isOpeningMark ()
+    {
+        final AbstractChordInter chord = current.note.getChord();
+        final MeasureStack stack = chord.getMeasure().getStack();
+
+        return (stack == score.getFirstPage().getFirstSystem().getStacks().get(0))
+                && (chord.getTimeOffset() != null)
+                && (chord.getTimeOffset().compareTo(Rational.ZERO) > 0)
+                && chord.getTimeOffset().equals(firstTempoTime());
+    }
+
     //---------------//
     // insertStaffId //
     //---------------//
@@ -1979,6 +2174,28 @@ public class PartwiseBuilder
                 setFontInfo(pmWords, sentence);
 
                 directionType.getWordsOrSymbol().add(pmWords);
+
+                // Sound tempo based on a leading tempo word, or on "Tempo I"
+                if (sentence.getRole() == TextRole.Direction) {
+                    Integer tempo = null;
+
+                    if (TempoWords.isFirstTempo(content)) {
+                        tempo = hasMetronome() ? null : firstTempo();
+                    } else if ((TempoWords.getTempo(content) != null) && givesTempo(sentence)) {
+                        tempo = TempoWords.getTempo(content);
+                    }
+
+                    if (tempo != null) {
+                        final Sound sound = factory.createSound();
+                        sound.setTempo(new BigDecimal(tempo));
+
+                        if (isOpeningMark()) {
+                            insertAtMeasureStart(sound);
+                        } else {
+                            direction.setSound(sound);
+                        }
+                    }
+                }
 
                 if (dashedLine != null) {
                     dashedLine.placement = direction.getPlacement();
