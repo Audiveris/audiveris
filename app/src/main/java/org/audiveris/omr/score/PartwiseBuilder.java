@@ -2513,10 +2513,10 @@ public class PartwiseBuilder
 
             if (slots.isEmpty()) {
                 clefIters.push(null, null);
-                wedgeIters.push(Rational.ZERO);
+                wedgeIters.push(Rational.ZERO, Rational.ZERO);
             } else {
                 clefIters.push(slots.get(0).getXOffset(), null);
-                wedgeIters.push(Rational.ZERO);
+                wedgeIters.push(Rational.ZERO, Rational.ZERO);
             }
 
             // Rehearsal mark?
@@ -2543,7 +2543,7 @@ public class PartwiseBuilder
                     // Delegate to the chord children directly
                     AbstractChordInter chord = voice.getWholeChord();
                     clefIters.push(measure.getWidth(), chord.getTopStaff());
-                    wedgeIters.push(chord.getTimeOffset());
+                    wedgeIters.push(chord.getTimeOffset(), timeCounter);
                     processChord(chord);
                     pendingChords.remove(chord);
 
@@ -2568,7 +2568,9 @@ public class PartwiseBuilder
                             }
 
                             // Wedge events occurring at this time offset?
-                            wedgeIters.push(timeOffset);
+                            // Measured from the time of this chord, which in an inconsistent
+                            // measure may differ from the time counted so far
+                            wedgeIters.push(timeOffset, timeOffset);
 
                             // Grace chord(s) before this chord?
                             processGraceChords(chord, LEFT);
@@ -2609,7 +2611,7 @@ public class PartwiseBuilder
             clefIters.push(null, null);
 
             // Wedges that occur after time slots, if any
-            wedgeIters.push(null);
+            wedgeIters.push(null, timeCounter);
 
             // Dashes stops not yet written, if any
             for (DashedLine line : dashedLines.values()) {
@@ -3946,12 +3948,33 @@ public class PartwiseBuilder
         }
     }
 
+    //-------------//
+    // wedgeOffset //
+    //-------------//
+    /**
+     * Report the offset needed by a wedge event written away from its own time.
+     *
+     * @param eventTime the time offset of the event in measure, perhaps null
+     * @param position  the time offset of the current output position in measure
+     * @return the offset from the position to the event, or null if none is needed
+     */
+    static Rational wedgeOffset (Rational eventTime,
+                                 Rational position)
+    {
+        if ((eventTime == null) || (position == null) || eventTime.equals(position)) {
+            return null;
+        }
+
+        return eventTime.minus(position);
+    }
+
     //--------------//
     // processWedge //
     //--------------//
     private void processWedge (WedgeInter wedge,
                                HorizontalSide side,
-                               AbstractNoteInter referenceNote)
+                               AbstractNoteInter referenceNote,
+                               Rational offset)
     {
         try {
             logger.debug("Visiting {}", wedge);
@@ -4006,6 +4029,13 @@ public class PartwiseBuilder
 
             // Number
             pmWedge.setNumber(getWedgeNumber(wedge, staff, pmWedge));
+
+            // Offset?
+            if ((offset != null) && (current.page.getDurationDivisor() != null)) {
+                final Offset pmOffset = factory.createOffset();
+                pmOffset.setValue(new BigDecimal(current.page.simpleDurationOf(offset)));
+                direction.setOffset(pmOffset);
+            }
 
             // Everything is OK
             directionType.setWedge(pmWedge);
@@ -4389,9 +4419,11 @@ public class PartwiseBuilder
          * Push as far as possible the relevant wedge events, according to the
          * current time offset.
          *
-         * @param timeOffset the time offset of the current position in measure
+         * @param timeOffset the time offset to reach, null for all remaining events
+         * @param position   the time offset of what gets written next in measure
          */
-        public void push (Rational timeOffset)
+        public void push (Rational timeOffset,
+                          Rational position)
         {
             if (timeOffset != null) {
                 while (it.hasNext()) {
@@ -4399,7 +4431,11 @@ public class PartwiseBuilder
 
                     if ((event.timeOffset != null) && (event.timeOffset.compareTo(
                             timeOffset) <= 0)) {
-                        processWedge(event.wedge, event.side, event.referenceNote);
+                        processWedge(
+                                event.wedge,
+                                event.side,
+                                event.referenceNote,
+                                wedgeOffset(event.timeOffset, position));
                     } else {
                         it.previous();
                         break;
@@ -4409,7 +4445,11 @@ public class PartwiseBuilder
                 // Flush all remaining events
                 while (it.hasNext()) {
                     TimedWedge event = it.next();
-                    processWedge(event.wedge, event.side, event.referenceNote);
+                    processWedge(
+                            event.wedge,
+                            event.side,
+                            event.referenceNote,
+                            wedgeOffset(event.timeOffset, position));
                 }
             }
         }

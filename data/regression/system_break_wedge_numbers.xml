@@ -110,6 +110,7 @@
         <direction-type>
           <wedge type="stop" number="2" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -133,6 +134,7 @@
         <direction-type>
           <wedge type="stop" number="3" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -156,6 +158,7 @@
         <direction-type>
           <wedge type="stop" number="4" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -304,6 +307,7 @@
         <direction-type>
           <wedge type="stop" number="6" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -327,6 +331,7 @@
         <direction-type>
           <wedge type="stop" number="7" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -350,6 +355,7 @@
         <direction-type>
           <wedge type="stop" number="8" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -498,6 +504,7 @@
         <direction-type>
           <wedge type="stop" number="10" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -521,6 +528,7 @@
         <direction-type>
           <wedge type="stop" number="11" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -544,6 +552,7 @@
         <direction-type>
           <wedge type="stop" number="12" spread="16" default-x="14"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -692,6 +701,7 @@
         <direction-type>
           <wedge type="stop" number="14" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -715,6 +725,7 @@
         <direction-type>
           <wedge type="stop" number="2" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -738,6 +749,7 @@
         <direction-type>
           <wedge type="stop" number="3" spread="17" default-x="14"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1410,6 +1422,7 @@
         <direction-type>
           <wedge type="stop" number="7" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1433,6 +1446,7 @@
         <direction-type>
           <wedge type="stop" number="8" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1456,6 +1470,7 @@
         <direction-type>
           <wedge type="stop" number="9" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1604,6 +1619,7 @@
         <direction-type>
           <wedge type="stop" number="11" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1627,6 +1643,7 @@
         <direction-type>
           <wedge type="stop" number="12" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1650,6 +1667,7 @@
         <direction-type>
           <wedge type="stop" number="13" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1798,6 +1816,7 @@
         <direction-type>
           <wedge type="stop" number="1" spread="16" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1821,6 +1840,7 @@
         <direction-type>
           <wedge type="stop" number="2" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
@@ -1844,6 +1864,7 @@
         <direction-type>
           <wedge type="stop" number="3" spread="17" default-x="13"></wedge>
         </direction-type>
+        <offset>-1</offset>
         <staff>2</staff>
       </direction>
       <direction placement="below">
