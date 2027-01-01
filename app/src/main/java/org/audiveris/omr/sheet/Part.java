@@ -611,10 +611,30 @@ public class Part
     // getCrossSlurLinks //
     //-------------------//
     /**
+     * Retrieve possible links between the provided candidate slurs, looking only at the
+     * provided pieces, not through their chains of extensions.
+     *
+     * @param beginners        candidate slurs at the beginning of a part, top down
+     * @param precedingOrphans orphan slurs at the end of the preceding part, top down
+     * @return the map of links, perhaps empty. Map key is the beginner slur, map value is the
+     *         prevSlur
+     */
+    public static Map<SlurInter, SlurInter> getCrossSlurLinks (List<SlurInter> beginners,
+                                                               List<SlurInter> precedingOrphans)
+    {
+        return getCrossSlurLinks(beginners, precedingOrphans, false);
+    }
+
+    //-------------------//
+    // getCrossSlurLinks //
+    //-------------------//
+    /**
      * Retrieve possible links between the provided candidate slurs.
      *
      * @param beginners        candidate slurs at the beginning of a part, top down
      * @param precedingOrphans orphan slurs at the end of the preceding part, top down
+     * @param throughChains    true to find the part and staff of a piece through its chain of
+     *                         extensions
      * @return the map of links, perhaps empty. Map key is the beginner slur, map value is the
      *         prevSlur
      */
