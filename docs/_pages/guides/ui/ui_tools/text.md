@@ -194,6 +194,7 @@ A sentence role can be set to any value among:
 - EndingNumber
 - EndingText
 - Rehearsal
+- Subtitle (manual assignment only)
 - ___Metronome___
 
 Since the 5.2 release, in all cases, we can manually modify the sentence role afterwards,

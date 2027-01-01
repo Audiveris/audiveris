@@ -86,7 +86,9 @@ public enum TextRole
     /** Repeat count, such as "x4" or "4x". */
     RepeatCount,
     /** Metronome mark, such as "quarter = value". */
-    Metronome;
+    Metronome,
+    /** Subtitle of the opus, such as a dedication. */
+    Subtitle;
 
     private static final Constants constants = new Constants();
 

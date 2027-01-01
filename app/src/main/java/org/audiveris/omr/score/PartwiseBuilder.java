@@ -3566,6 +3566,12 @@ public class PartwiseBuilder
                 case Number -> ///getWork().setWorkNumber(sentence.getValue());
                         scorePartwise.setMovementNumber(sentence.getValue());
 
+                case Subtitle -> {
+                    // Only a credit, with its type
+                    typedText = factory.createTypedText();
+                    typedText.setType("subtitle");
+                }
+
                 case Rights -> {
                     typedText = factory.createTypedText();
                     typedText.setValue(sentence.getValue());
