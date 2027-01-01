@@ -1338,17 +1338,19 @@ public class PartwiseBuilder
     //-------------//
     /**
      * Report the first tempo given in the first measure of the score, by a metronome mark or else
-     * by a tempo word at the same time, together with its time in the measure.
+     * by a tempo word at the same time.
+     * <p>
+     * If there is none, a heading of mood above the top staff, such as "Tranquillo", is used.
      *
-     * @return the time and the number of quarters per minute, or null if not given
+     * @return the opening mark, or null if no tempo is given
      */
-    private Map.Entry<Rational, Integer> openingMark ()
+    private TempoMark openingMark ()
     {
         final SystemInfo system = score.getFirstPage().getFirstSystem();
         final SIGraph sig = system.getSig();
-        Rational bestTime = null;
-        Integer best = null;
-        boolean bestIsMetronome = false;
+        final Staff topStaff = system.getStaves().get(0);
+        TempoMark best = null;
+        TempoMark mood = null;
 
         for (AbstractChordInter chord : system.getStacks().get(0).getStandardChords()) {
             final Rational time = chord.getTimeOffset();
@@ -1359,28 +1361,130 @@ public class PartwiseBuilder
 
             for (Relation rel : sig.getRelations(chord, ChordSentenceRelation.class)) {
                 final SentenceInter other = (SentenceInter) sig.getOppositeInter(chord, rel);
-                final boolean isMetronome = other instanceof MetronomeInter;
-                final Integer tempo = isMetronome
-                        ? Integer.valueOf(((MetronomeInter) other).getQuartersPerMinute())
-                        : (other.getRole() == TextRole.Direction)
-                                ? TempoWords.getTempo(other.getValue())
-                                : null;
 
-                if (tempo == null) {
-                    continue;
-                }
+                if (other instanceof MetronomeInter metro) {
+                    final int order = (best == null) ? -1 : time.compareTo(best.time);
 
-                final int order = (bestTime == null) ? -1 : time.compareTo(bestTime);
+                    if ((order < 0) || ((order == 0) && !(best.sentence instanceof MetronomeInter))) {
+                        best = new TempoMark(time, metro.getQuartersPerMinute(), metro);
+                    }
+                } else if (other.getRole() == TextRole.Direction) {
+                    final Integer tempo = TempoWords.getTempo(other.getValue());
 
-                if ((order < 0) || ((order == 0) && isMetronome && !bestIsMetronome)) {
-                    bestTime = time;
-                    best = tempo;
-                    bestIsMetronome = isMetronome;
+                    if (tempo != null) {
+                        if ((best == null) || (time.compareTo(best.time) < 0)) {
+                            best = new TempoMark(time, tempo, other);
+                        }
+                    } else {
+                        final Integer moodTempo = TempoWords.getMoodTempo(other.getValue());
+                        final Point2D location = other.getLocation();
+
+                        if ((moodTempo != null) && (location.getY() < topStaff.getFirstLine().yAt(
+                                location.getX())) && ((mood == null) || (time.compareTo(mood.time) < 0))) {
+                            mood = new TempoMark(time, moodTempo, other);
+                        }
+                    }
                 }
             }
         }
 
-        return (best != null) ? Map.entry(bestTime, best) : null;
+        return (best != null) ? best : mood;
+    }
+
+    //---------------//
+    // relativeTempo //
+    //---------------//
+    /**
+     * Report the tempo given by a text relative to the tempo in force, such as "meno mosso" or
+     * "a tempo".
+     * <p>
+     * All parts are browsed, from the start of the score up to the current time.
+     *
+     * @param text the text at the current note
+     * @return the number of quarters per minute, or null if unknown or unchanged
+     */
+    private Integer relativeTempo (String text)
+    {
+        final Double ratio = TempoWords.getTempoRatio(text);
+
+        if ((ratio == null) && !TempoWords.isATempo(text)) {
+            return null;
+        }
+
+        final AbstractChordInter chord = current.note.getChord();
+        final Rational time = chord.getTimeOffset();
+        final MeasureStack target = chord.getMeasure().getStack();
+
+        if (time == null) {
+            return null;
+        }
+
+        final TempoMark opening = openingMark();
+        Integer base = (opening != null) ? opening.tempo : null;
+        Integer inForce = base;
+
+        for (Page page : score.getPages()) {
+            for (SystemInfo system : page.getSystems()) {
+                for (MeasureStack stack : system.getStacks()) {
+                    final List<Map.Entry<Rational, String>> marks = new ArrayList<>();
+                    final Map<Rational, Integer> metronomes = new HashMap<>();
+
+                    for (AbstractChordInter ch : stack.getStandardChords()) {
+                        final Rational t = ch.getTimeOffset();
+
+                        if ((t == null) || ((stack == target) && (t.compareTo(time) >= 0))) {
+                            continue;
+                        }
+
+                        for (Relation rel : system.getSig().getRelations(
+                                ch,
+                                ChordSentenceRelation.class)) {
+                            final Inter other = system.getSig().getOppositeInter(ch, rel);
+
+                            if (other instanceof MetronomeInter metro) {
+                                metronomes.put(t, metro.getQuartersPerMinute());
+                                marks.add(Map.entry(t, ""));
+                            } else if (((SentenceInter) other).getRole() == TextRole.Direction) {
+                                marks.add(Map.entry(t, ((SentenceInter) other).getValue()));
+                            }
+                        }
+                    }
+
+                    marks.sort((a, b) -> a.getKey().compareTo(b.getKey()));
+
+                    for (Map.Entry<Rational, String> mark : marks) {
+                        final String value = mark.getValue();
+                        final Integer tempo = metronomes.containsKey(mark.getKey())
+                                ? metronomes.get(mark.getKey())
+                                : TempoWords.isFirstTempo(value) && (opening != null)
+                                        ? Integer.valueOf(opening.tempo)
+                                        : TempoWords.getTempo(value);
+                        final Double change = TempoWords.getTempoRatio(value);
+
+                        if (tempo != null) {
+                            base = tempo;
+                            inForce = tempo;
+                        } else if ((change != null) && (base != null)) {
+                            inForce = (int) Math.round(base * change);
+                        } else if (TempoWords.isATempo(value)) {
+                            inForce = base;
+                        }
+                    }
+
+                    if (stack == target) {
+                        if (base == null) {
+                            return null;
+                        }
+
+                        final int result = (ratio != null) ? (int) Math.round(base * ratio) : base;
+
+                        return (result != inForce) ? result : null;
+                    }
+                }
+            }
+        }
+
+        return null;
     }
 
     //------------//
@@ -1389,20 +1493,9 @@ public class PartwiseBuilder
     /** Report the tempo of the opening mark, or null. */
     private Integer firstTempo ()
     {
-        final Map.Entry<Rational, Integer> mark = openingMark();
+        final TempoMark mark = openingMark();
 
-        return (mark != null) ? mark.getValue() : null;
-    }
-
-    //----------------//
-    // firstTempoTime //
-    //----------------//
-    /** Report the time of the opening mark in the first measure, or null. */
-    private Rational firstTempoTime ()
-    {
-        final Map.Entry<Rational, Integer> mark = openingMark();
-
-        return (mark != null) ? mark.getKey() : null;
+        return (mark != null) ? mark.tempo : null;
     }
 
     //--------------//
@@ -1524,7 +1617,8 @@ public class PartwiseBuilder
         return (stack == score.getFirstPage().getFirstSystem().getStacks().get(0))
                 && (chord.getTimeOffset() != null)
                 && (chord.getTimeOffset().compareTo(Rational.ZERO) > 0)
-                && chord.getTimeOffset().equals(firstTempoTime());
+                && (openingMark() != null)
+                && chord.getTimeOffset().equals(openingMark().time);
     }
 
     //---------------//
@@ -2181,8 +2275,12 @@ public class PartwiseBuilder
 
                     if (TempoWords.isFirstTempo(content)) {
                         tempo = hasMetronome() ? null : firstTempo();
-                    } else if ((TempoWords.getTempo(content) != null) && givesTempo(sentence)) {
-                        tempo = TempoWords.getTempo(content);
+                    } else if (TempoWords.getTempo(content) != null) {
+                        tempo = givesTempo(sentence) ? TempoWords.getTempo(content) : null;
+                    } else if ((openingMark() != null) && (openingMark().sentence == sentence)) {
+                        tempo = openingMark().tempo;
+                    } else if (!hasMetronome()) {
+                        tempo = relativeTempo(content);
                     }
 
                     if (tempo != null) {
@@ -4794,6 +4892,14 @@ public class PartwiseBuilder
                 }
             }
         }
+    }
+
+    //-----------//
+    // TempoMark //
+    //-----------//
+    /** A tempo given in a measure, by the provided sentence. */
+    private record TempoMark (Rational time, int tempo, SentenceInter sentence)
+    {
     }
 
     //-----------//

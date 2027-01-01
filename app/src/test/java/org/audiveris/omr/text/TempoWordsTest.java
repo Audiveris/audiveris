@@ -45,11 +45,51 @@ public class TempoWordsTest
     }
 
     @Test
+    public void testPairsAndOtherLanguages ()
+    {
+        assertEquals(Integer.valueOf(128), TempoWords.getTempo("Allegro moderato."));
+        assertEquals(Integer.valueOf(103), TempoWords.getTempo("Andante moderato"));
+        assertEquals(Integer.valueOf(144), TempoWords.getTempo("Allegro ma non troppo"));
+        assertEquals(Integer.valueOf(144), TempoWords.getTempo("un poco allegro"));
+        assertEquals(Integer.valueOf(114), TempoWords.getTempo("Mäßig"));
+        assertEquals(Integer.valueOf(114), TempoWords.getTempo("Modéré"));
+        assertEquals(Integer.valueOf(178), TempoWords.getTempo("Allegrissimo"));
+    }
+
+    @Test
+    public void testMood ()
+    {
+        assertEquals(Integer.valueOf(80), TempoWords.getMoodTempo("Tranquillo."));
+        assertEquals(Integer.valueOf(120), TempoWords.getMoodTempo("Poco animato."));
+        assertEquals(Integer.valueOf(108), TempoWords.getMoodTempo("Con moto"));
+        assertNull(TempoWords.getMoodTempo("cantabile"));
+        assertNull(TempoWords.getMoodTempo("Dolce"));
+        assertNull(TempoWords.getMoodTempo("Più animato"));
+        assertNull(TempoWords.getMoodTempo("Poco a poco animato"));
+    }
+
+    @Test
+    public void testRelative ()
+    {
+        assertEquals(Double.valueOf(0.85), TempoWords.getTempoRatio("Meno mosso"));
+        assertEquals(Double.valueOf(0.85), TempoWords.getTempoRatio("Poco meno Allegro"));
+        assertEquals(Double.valueOf(1.15), TempoWords.getTempoRatio("più mosso"));
+        assertEquals(Double.valueOf(0.85), TempoWords.getTempoRatio("Più lento"));
+        assertNull(TempoWords.getTempoRatio("più f"));
+        assertNull(TempoWords.getTempoRatio("sempre più mosso"));
+        assertTrue(TempoWords.isATempo("a Tempo."));
+        assertTrue(TempoWords.isATempo("poco rit. a tempo"));
+        assertFalse(TempoWords.isATempo("a tempo di Menuetto"));
+        assertFalse(TempoWords.isATempo("sempre in tempo"));
+    }
+
+    @Test
     public void testOtherTexts ()
     {
         assertNull(TempoWords.getTempo("dolce"));
-        assertNull(TempoWords.getTempo("un poco allegro"));
-        assertNull(TempoWords.getTempo("Allegrissimo"));
+        assertNull(TempoWords.getTempo("più allegro"));
+        assertNull(TempoWords.getTempo("meno presto"));
+        assertNull(TempoWords.getTempo("rit. lento"));
         assertNull(TempoWords.getTempo(""));
     }
 }

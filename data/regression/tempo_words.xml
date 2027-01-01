@@ -265,6 +265,7 @@
         <direction-type>
           <words default-y="30" relative-x="0" font-family="serif" font-size="12" font-weight="bold">Poco presto</words>
         </direction-type>
+        <sound tempo="187"/>
       </direction>
       <note default-x="57">
         <pitch>
