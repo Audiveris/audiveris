@@ -1339,9 +1339,10 @@ public class PartwiseBuilder
     /**
      * Check whether the provided sentence gives the tempo at its time in the system.
      * <p>
-     * It is the first tempo mark in words in the current part, unless a part above has a tempo mark
-     * in words in this measure, or any part has a metronome mark at the same time.
-     *
+     * It is the first tempo mark in words at this time, from the top part down, unless some part
+     * has a metronome mark at this time. A mark that only repeats, at another time of the measure,
+     * the tempo of a part above gives none.
+     * <p>
      * @param sentence the provided sentence, linked to the current note
      * @return true if so
      */
@@ -1350,25 +1351,31 @@ public class PartwiseBuilder
         final AbstractChordInter chord = current.note.getChord();
         final Rational time = chord.getTimeOffset();
         final SIGraph sig = sentence.getSig();
+        final Integer tempo = TempoWords.getTempo(sentence.getValue());
         SentenceInter first = null;
         boolean above = true; // Chords are provided part after part, top down
 
         for (AbstractChordInter ch : chord.getMeasure().getStack().getStandardChords()) {
             above &= ch.getMeasure() != chord.getMeasure();
+            final boolean sameTime = (ch == chord)
+                    || ((time != null) && time.equals(ch.getTimeOffset()));
 
-            if (above || (ch == chord) || ((time != null) && time.equals(ch.getTimeOffset()))) {
-                for (Relation rel : sig.getRelations(ch, ChordSentenceRelation.class)) {
-                    final SentenceInter other = (SentenceInter) sig.getOppositeInter(ch, rel);
+            for (Relation rel : sig.getRelations(ch, ChordSentenceRelation.class)) {
+                final SentenceInter other = (SentenceInter) sig.getOppositeInter(ch, rel);
 
-                    // A metronome mark counts only at the same time, even in a part above
-                    if ((other instanceof MetronomeInter)
-                            && ((ch == chord) || ((time != null) && time.equals(ch.getTimeOffset())))) {
+                if (other instanceof MetronomeInter) {
+                    if (sameTime) {
                         return false;
                     }
+                } else if (other.getRole() == TextRole.Direction) {
+                    final Integer otherTempo = TempoWords.getTempo(other.getValue());
 
-                    if ((first == null) && (other.getRole() == TextRole.Direction)
-                            && (TempoWords.getTempo(other.getValue()) != null)) {
-                        first = other;
+                    if (sameTime) {
+                        if ((first == null) && (otherTempo != null)) {
+                            first = other;
+                        }
+                    } else if (above && tempo.equals(otherTempo)) {
+                        return false;
                     }
                 }
             }
