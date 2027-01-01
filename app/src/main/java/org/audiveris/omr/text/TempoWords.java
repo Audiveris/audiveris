@@ -23,6 +23,7 @@ package org.audiveris.omr.text;
 
 import java.util.Locale;
 import java.util.Map;
+import java.util.regex.Pattern;
 
 /**
  * Class <code>TempoWords</code> gathers the usual tempo words, with their playback tempo.
@@ -47,6 +48,11 @@ public abstract class TempoWords
             Map.entry("presto", 187),
             Map.entry("prestissimo", 200));
 
+    /** A return to the first tempo: "Tempo I", "Tempo primo", "Tempo 1º". */
+    private static final Pattern FIRST_TEMPO = Pattern.compile(
+            "tempo\\s+(primo|[i1][º°]?)(?![\\p{L}\\p{N}]).*",
+            Pattern.CASE_INSENSITIVE);
+
     //~ Constructors -------------------------------------------------------------------------------
 
     /** Not meant to be instantiated. */
@@ -55,6 +61,20 @@ public abstract class TempoWords
     }
 
     //~ Static Methods -----------------------------------------------------------------------------
+
+    //--------------//
+    // isFirstTempo //
+    //--------------//
+    /**
+     * Report whether a text asks to return to the first tempo, such as "Tempo I".
+     *
+     * @param text the provided text
+     * @return true if so
+     */
+    public static boolean isFirstTempo (String text)
+    {
+        return FIRST_TEMPO.matcher(text.strip()).matches();
+    }
 
     //----------//
     // getTempo //

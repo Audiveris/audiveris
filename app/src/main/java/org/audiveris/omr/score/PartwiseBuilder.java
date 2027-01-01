@@ -1334,6 +1334,39 @@ public class PartwiseBuilder
     }
 
     //------------//
+    // firstTempo //
+    //------------//
+    /**
+     * Report the tempo given in the very first measure of the score, by a metronome mark or else
+     * by a tempo word.
+     *
+     * @return the number of quarters per minute, or null if not given
+     */
+    private Integer firstTempo ()
+    {
+        final Page page = score.getFirstPage();
+        final SystemInfo system = page.getFirstSystem();
+        final SIGraph sig = system.getSig();
+        Integer fromWords = null;
+
+        for (AbstractChordInter chord : system.getStacks().get(0).getStandardChords()) {
+            for (Relation rel : sig.getRelations(chord, ChordSentenceRelation.class)) {
+                final SentenceInter other = (SentenceInter) sig.getOppositeInter(chord, rel);
+
+                if (other instanceof MetronomeInter metro) {
+                    return metro.getQuartersPerMinute();
+                }
+
+                if (fromWords == null) {
+                    fromWords = TempoWords.getTempo(other.getValue());
+                }
+            }
+        }
+
+        return fromWords;
+    }
+
+    //------------//
     // givesTempo //
     //------------//
     /**
@@ -2032,12 +2065,18 @@ public class PartwiseBuilder
 
                 directionType.getWordsOrSymbol().add(pmWords);
 
-                // Sound tempo based on a leading tempo word
-                if ((sentence.getRole() == TextRole.Direction)
-                        && (TempoWords.getTempo(content) != null) && givesTempo(sentence)) {
-                    final Sound sound = factory.createSound();
-                    sound.setTempo(new BigDecimal(TempoWords.getTempo(content)));
-                    direction.setSound(sound);
+                // Sound tempo based on a leading tempo word, or on "Tempo I"
+                if (sentence.getRole() == TextRole.Direction) {
+                    final Integer tempo = TempoWords.isFirstTempo(content) ? firstTempo()
+                            : (TempoWords.getTempo(content) != null) && givesTempo(sentence)
+                                    ? TempoWords.getTempo(content)
+                                    : null;
+
+                    if (tempo != null) {
+                        final Sound sound = factory.createSound();
+                        sound.setTempo(new BigDecimal(tempo));
+                        direction.setSound(sound);
+                    }
                 }
 
                 if (dashedLine != null) {

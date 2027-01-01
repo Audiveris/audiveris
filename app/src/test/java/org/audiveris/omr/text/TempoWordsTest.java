@@ -6,7 +6,9 @@
 package org.audiveris.omr.text;
 
 import static org.junit.Assert.assertEquals;
+import static org.junit.Assert.assertFalse;
 import static org.junit.Assert.assertNull;
+import static org.junit.Assert.assertTrue;
 import org.junit.Test;
 
 /**
@@ -20,6 +22,17 @@ public class TempoWordsTest
         assertEquals(Integer.valueOf(144), TempoWords.getTempo("Allegro con brio"));
         assertEquals(Integer.valueOf(172), TempoWords.getTempo("Vivace."));
         assertEquals(Integer.valueOf(71), TempoWords.getTempo("ADAGIO"));
+    }
+
+    @Test
+    public void testFirstTempo ()
+    {
+        assertTrue(TempoWords.isFirstTempo("Tempo I."));
+        assertTrue(TempoWords.isFirstTempo("Tempo 1º"));
+        assertTrue(TempoWords.isFirstTempo("tempo primo"));
+        assertFalse(TempoWords.isFirstTempo("Tempo II"));
+        assertFalse(TempoWords.isFirstTempo("a tempo"));
+        assertFalse(TempoWords.isFirstTempo("Tempo di Menuetto"));
     }
 
     @Test
