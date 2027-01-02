@@ -624,7 +624,7 @@
       </note>
       <direction placement="above">
         <direction-type>
-          <words default-y="14" relative-x="-20" font-family="serif" font-size="14">Rit.</words>
+          <words default-y="14" relative-x="-20" font-size="14">Rit.</words>
         </direction-type>
       </direction>
       <note default-x="225">
@@ -665,7 +665,7 @@
     <measure number="14" width="260">
       <direction placement="above">
         <direction-type>
-          <words default-y="14" relative-x="-22" font-family="serif" font-size="13">Tempo</words>
+          <words default-y="14" relative-x="-22" font-size="13">Tempo</words>
         </direction-type>
       </direction>
       <note default-x="30">
@@ -805,7 +805,7 @@
       </attributes>
       <direction placement="above">
         <direction-type>
-          <words default-y="13" relative-x="49" font-family="serif" font-size="14">Express.</words>
+          <words default-y="13" relative-x="49" font-size="14">Express.</words>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -885,7 +885,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="diminuendo" number="15" spread="18" default-x="-6" default-y="-85"></wedge>
+          <wedge type="diminuendo" number="2" spread="18" default-x="-6" default-y="-85"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -895,13 +895,13 @@
           <octave>3</octave>
         </pitch>
         <duration>4</duration>
+        <tie type="start"></tie>
         <voice>1</voice>
         <type>quarter</type>
         <stem default-y="-19">up</stem>
         <staff>1</staff>
         <notations>
-          <slur type="start" number="16" placement="below" default-x="12" default-y="-66" bezier-x="21" bezier-y="-13"></slur>
-          <slur type="continue" number="16" default-x="80" default-y="-63" bezier-x="-20" bezier-y="-15"></slur>
+          <tied type="start" orientation="under"></tied>
         </notations>
       </note>
       <backup>
@@ -972,6 +972,30 @@
     </measure>
     <!--=======================================================-->
     <measure number="2" width="312">
+      <direction>
+        <direction-type>
+          <wedge type="stop" number="2" default-x="14"></wedge>
+        </direction-type>
+        <staff>1</staff>
+      </direction>
+      <note default-x="14">
+        <pitch>
+          <step>B</step>
+          <octave>3</octave>
+        </pitch>
+        <duration>4</duration>
+        <tie type="stop"></tie>
+        <voice>1</voice>
+        <type>quarter</type>
+        <stem default-y="-34">up</stem>
+        <staff>1</staff>
+        <notations>
+          <tied type="stop"></tied>
+        </notations>
+      </note>
+      <backup>
+        <duration>4</duration>
+      </backup>
       <note default-x="16">
         <pitch>
           <step>G</step>
@@ -1033,7 +1057,7 @@
       </note>
       <direction placement="above">
         <direction-type>
-          <wedge type="crescendo" number="2" default-x="10" default-y="46"></wedge>
+          <wedge type="crescendo" number="3" default-x="10" default-y="46"></wedge>
         </direction-type>
         <staff>2</staff>
       </direction>
@@ -1147,7 +1171,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="2" spread="22" default-x="11"></wedge>
+          <wedge type="stop" number="3" spread="22" default-x="11"></wedge>
         </direction-type>
         <staff>2</staff>
       </direction>
@@ -1175,7 +1199,7 @@
     <measure number="3" width="258">
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="3" default-x="-7" default-y="-70"></wedge>
+          <wedge type="crescendo" number="4" default-x="-7" default-y="-70"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1196,7 +1220,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="3" spread="16" default-x="30"></wedge>
+          <wedge type="stop" number="4" spread="16" default-x="30"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1275,7 +1299,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="diminuendo" number="4" spread="20" default-x="-4" default-y="-62"></wedge>
+          <wedge type="diminuendo" number="5" spread="20" default-x="-4" default-y="-62"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1350,7 +1374,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="4" default-x="10"></wedge>
+          <wedge type="stop" number="5" default-x="10"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1365,9 +1389,38 @@
         <stem default-y="-3">up</stem>
         <staff>1</staff>
         <beam number="1">end</beam>
+        <notations>
+          <slur type="stop" number="1" default-x="1" default-y="-45" bezier-x="-8" bezier-y="-6"></slur>
+        </notations>
       </note>
       <backup>
         <duration>14</duration>
+      </backup>
+      <forward>
+        <duration>12</duration>
+        <voice>2</voice>
+        <staff>1</staff>
+      </forward>
+      <note default-x="198">
+        <pitch>
+          <step>G</step>
+          <alter>1</alter>
+          <octave>4</octave>
+        </pitch>
+        <duration>4</duration>
+        <voice>2</voice>
+        <type>quarter</type>
+        <stem default-y="-8">up</stem>
+        <staff>1</staff>
+        <notations>
+          <articulations>
+            <staccato placement="above" default-y="-5"></staccato>
+          </articulations>
+          <slur type="start" number="1" placement="below" default-x="7" default-y="-40" bezier-x="5" bezier-y="-9"></slur>
+        </notations>
+      </note>
+      <backup>
+        <duration>16</duration>
       </backup>
       <note default-x="14">
         <pitch>
@@ -1602,7 +1655,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="5" default-x="2" default-y="-79"></wedge>
+          <wedge type="crescendo" number="6" default-x="2" default-y="-79"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1759,7 +1812,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="5" spread="18" default-x="22"></wedge>
+          <wedge type="stop" number="6" spread="18" default-x="22"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1879,7 +1932,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="6" default-x="0" default-y="-81"></wedge>
+          <wedge type="crescendo" number="7" default-x="0" default-y="-81"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -1917,7 +1970,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="6" spread="19" default-x="14"></wedge>
+          <wedge type="stop" number="7" spread="19" default-x="14"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2080,7 +2133,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="7" default-x="8" default-y="-77"></wedge>
+          <wedge type="crescendo" number="8" default-x="8" default-y="-77"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2252,7 +2305,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="7" spread="18" default-x="9"></wedge>
+          <wedge type="stop" number="8" spread="18" default-x="9"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2352,6 +2405,37 @@
       <backup>
         <duration>22</duration>
       </backup>
+      <note default-x="18">
+        <pitch>
+          <step>C</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>8</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <stem default-y="-67">down</stem>
+        <staff>1</staff>
+        <notations>
+          <articulations>
+            <staccato placement="below" default-y="-70"></staccato>
+          </articulations>
+        </notations>
+      </note>
+      <note default-x="18">
+        <chord/>
+        <pitch>
+          <step>E</step>
+          <octave>4</octave>
+        </pitch>
+        <duration>8</duration>
+        <voice>2</voice>
+        <type>half</type>
+        <stem default-y="-67">down</stem>
+        <staff>1</staff>
+      </note>
+      <backup>
+        <duration>8</duration>
+      </backup>
       <note default-x="16">
         <pitch>
           <step>E</step>
@@ -2397,7 +2481,7 @@
         </pitch>
         <duration>6</duration>
         <tie type="stop"></tie>
-        <voice>2</voice>
+        <voice>3</voice>
         <type>quarter</type>
         <dot/>
         <stem default-y="9">up</stem>
@@ -2418,7 +2502,7 @@
       </direction>
       <direction placement="above">
         <direction-type>
-          <words default-y="22" relative-x="-36" font-family="serif" font-size="14">Rit.</words>
+          <words default-y="22" relative-x="-36" font-size="14">Rit.</words>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2429,7 +2513,7 @@
           <octave>4</octave>
         </pitch>
         <duration>6</duration>
-        <voice>2</voice>
+        <voice>3</voice>
         <type>quarter</type>
         <dot/>
         <accidental>sharp</accidental>
@@ -2450,7 +2534,7 @@
         </pitch>
         <duration>8</duration>
         <tie type="start"></tie>
-        <voice>1</voice>
+        <voice>2</voice>
         <type>half</type>
         <accidental>natural</accidental>
         <stem default-y="-73">down</stem>
@@ -2466,7 +2550,7 @@
           <octave>4</octave>
         </pitch>
         <duration>8</duration>
-        <voice>1</voice>
+        <voice>2</voice>
         <type>half</type>
         <accidental>natural</accidental>
         <stem default-y="-73">down</stem>
@@ -2483,7 +2567,7 @@
         </pitch>
         <duration>8</duration>
         <tie type="stop"></tie>
-        <voice>1</voice>
+        <voice>2</voice>
         <type>half</type>
         <stem default-y="-73">down</stem>
         <staff>1</staff>
@@ -2498,7 +2582,7 @@
           <octave>4</octave>
         </pitch>
         <duration>8</duration>
-        <voice>1</voice>
+        <voice>2</voice>
         <type>half</type>
         <stem default-y="-73">down</stem>
         <staff>1</staff>
@@ -2513,7 +2597,7 @@
           <octave>4</octave>
         </pitch>
         <duration>8</duration>
-        <voice>1</voice>
+        <voice>2</voice>
         <type>half</type>
         <stem default-y="-73">down</stem>
         <staff>1</staff>
@@ -2793,7 +2877,7 @@
     <measure number="10" width="272">
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="8" default-x="-5" default-y="-70"></wedge>
+          <wedge type="crescendo" number="9" default-x="-5" default-y="-70"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -2876,13 +2960,13 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="diminuendo" number="9" spread="26" default-x="0" default-y="-68"></wedge>
+          <wedge type="diminuendo" number="10" spread="26" default-x="0" default-y="-68"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
       <direction>
         <direction-type>
-          <wedge type="stop" number="8" spread="23" default-x="-8"></wedge>
+          <wedge type="stop" number="9" spread="23" default-x="-8"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -3111,7 +3195,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="9" default-x="12"></wedge>
+          <wedge type="stop" number="10" default-x="12"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -3249,19 +3333,19 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="crescendo" number="10" default-x="-5" default-y="-88"></wedge>
+          <wedge type="crescendo" number="11" default-x="-5" default-y="-88"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
       <direction placement="below">
         <direction-type>
-          <wedge type="diminuendo" number="11" spread="12" default-x="0" default-y="-91"></wedge>
+          <wedge type="diminuendo" number="12" spread="12" default-x="0" default-y="-91"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
       <direction>
         <direction-type>
-          <wedge type="stop" number="10" spread="12" default-x="5"></wedge>
+          <wedge type="stop" number="11" spread="12" default-x="5"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -3281,7 +3365,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="11" default-x="0"></wedge>
+          <wedge type="stop" number="12" default-x="0"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -4181,7 +4265,7 @@
       </note>
       <direction placement="below">
         <direction-type>
-          <wedge type="diminuendo" number="12" spread="18" default-x="-7" default-y="-86"></wedge>
+          <wedge type="diminuendo" number="13" spread="18" default-x="-7" default-y="-86"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>
@@ -4214,7 +4298,7 @@
       </note>
       <direction>
         <direction-type>
-          <wedge type="stop" number="12" default-x="4"></wedge>
+          <wedge type="stop" number="13" default-x="4"></wedge>
         </direction-type>
         <staff>1</staff>
       </direction>

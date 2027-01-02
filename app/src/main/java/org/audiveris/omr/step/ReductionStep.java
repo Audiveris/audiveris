@@ -25,6 +25,7 @@ import org.audiveris.omr.constant.Constant;
 import org.audiveris.omr.constant.ConstantSet;
 import org.audiveris.omr.glyph.Glyph;
 import org.audiveris.omr.glyph.GlyphIndex;
+import org.audiveris.omr.glyph.ShapeSet;
 import org.audiveris.omr.sheet.Sheet;
 import org.audiveris.omr.sheet.StaffLine;
 import org.audiveris.omr.sheet.SystemInfo;
@@ -118,6 +119,8 @@ public class ReductionStep
 
             final int minFreeLength = (int) Math.rint(
                     constants.minStemFreeLengthRatio.getValue() * medianValue);
+            final int minVoidFreeLength = (int) Math.rint(
+                    constants.minVoidStemFreeLengthRatio.getValue() * medianValue);
 
             for (SystemInfo system : sheet.getSystems()) {
                 final SIGraph sig = system.getSig();
@@ -126,7 +129,12 @@ public class ReductionStep
                     final StemInter stem = (StemInter) s;
                     final Integer lg = stem.getFreeLength();
 
-                    if (lg != null && lg < minFreeLength) {
+                    // A good head must not be lost just because its stem looks too short
+                    // Void heads need a longer stem, because of the digits of time signatures
+                    if (lg != null && lg < minFreeLength && stem.getHeads().stream().noneMatch(
+                            h -> h.getGrade() >= constants.minHeadGrade.getValue()
+                                    && (!ShapeSet.HalfHeads.contains(h.getShape())
+                                            || lg >= minVoidFreeLength))) {
                         logger.debug("Removing {} with too short free length {}", stem, lg);
                         stem.remove();
                         sig.contextualize();
@@ -211,6 +219,14 @@ public class ReductionStep
         private final Constant.Ratio minStemFreeLengthRatio = new Constant.Ratio(
                 0.67,
                 "Median ratio for detecting stems with too small free length");
+
+        private final Constant.Ratio minVoidStemFreeLengthRatio = new Constant.Ratio(
+                0.35,
+                "Median ratio for detecting stems of void heads with too small free length");
+
+        private final Constant.Ratio minHeadGrade = new Constant.Ratio(
+                0.45,
+                "Minimum head grade for keeping a stem with too small free length");
 
     }
 }
